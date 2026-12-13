@@ -164,6 +164,22 @@ static func build_from_visual_profile(
 	if is_luna:
 		var luna := LunaProfile.new()
 		luna.height_m = height_m
+		# Read facial design values from Luna's authored reference profile instead
+		# of silently substituting generic face defaults.
+		var face_profile: CharacterFaceProfile = visual_profile.appearance.face
+		if face_profile != null:
+			if face_profile.eyes != null:
+				luna.eye_width_scale = clampf(face_profile.eyes.width_to_height_ratio / 2.25, 0.92, 1.12)
+				luna.eye_outer_lift = clampf(face_profile.eyes.outer_corner_tilt_degrees / 2.5, 0.75, 1.25)
+			if face_profile.nose != null:
+				luna.nose_bridge_slenderness = clampf(face_profile.nose.bridge_width_ratio, 0.82, 1.08)
+				luna.nose_tip_refinement = clampf(face_profile.nose.alar_width_ratio, 0.84, 1.08)
+			if face_profile.lips != null:
+				luna.lip_fullness = clampf(
+					(face_profile.lips.upper_lip_fullness + face_profile.lips.lower_lip_fullness) * 0.5 + 0.50,
+					0.90,
+					1.12
+				)
 		luna.skin_color = skin_color
 		luna.soft_skin_color = skin_color.lightened(0.035)
 		luna.cheek_blush_color = skin_color.lerp(Color(0.76, 0.34, 0.30, 1.0), 0.10)
