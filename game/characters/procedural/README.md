@@ -33,3 +33,14 @@ Open `character_showcase.tscn` to preview both procedural models under a basic t
 These are genuine generated 3D meshes and are useful as a first proportioned model blockout inside Godot. They are **not** finished photorealistic character assets. Smooth primitive geometry cannot replace sculpted anatomy, retopology, UVs, authored skin/fabric textures, strand-based hair grooming or a production humanoid rig. Those remain later asset-production steps. The procedural branches are intentionally separated so those higher-quality assets can replace individual branches without rewriting the character profile system.
 
 No gameplay behaviour is included: no movement, animation controller, combat, stats, inventory, dialogue or story logic.
+
+
+## Geometry and mobile detail
+
+- `character_procedural_mesh.gd` builds connected UV-mapped lofts and tubes with generated normals.
+- `character_procedural_anatomy.gd` supplies reusable torso, neck and limb profiles.
+- `character_procedural_detail.gd` supplies reusable eye-rim, seam, fold and flyaway helpers.
+- `character_model_diagnostics.gd` reports missing branches and material groups without changing the model.
+- `character_model_lod_controller.gd` hides decorative micro-detail at distance while preserving the main silhouette.
+
+The procedural system remains a preview foundation. Connected surfaces improve the silhouette compared with isolated primitives, but production likeness still requires authored sculpting, retopology, texture maps, groomed hair and rigging.

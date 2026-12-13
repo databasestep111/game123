@@ -7,6 +7,7 @@ class_name CharacterModelBuilder
 @export var profile: CharacterVisualProfile
 @export_enum("luna", "kai") var character_key: String = "luna"
 @export var build_on_ready: bool = true
+@export var enable_mobile_lod: bool = true
 
 var generated_root: Node3D
 
@@ -66,6 +67,11 @@ func rebuild_model() -> void:
 	CharacterProceduralHair.build(hair_root, height_m, masculine, appearance.hair)
 	CharacterProceduralOutfit.build(outfit_root, height_m, masculine, profile.outfit)
 	_build_attachment_points(anchors_root, height_m)
+	if enable_mobile_lod:
+		var lod := CharacterModelLodController.new()
+		lod.name = "MobileDetailLod"
+		lod.target_root = generated
+		generated.add_child(lod)
 
 
 func get_character_height_m() -> float:
