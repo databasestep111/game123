@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CharacterSkinDetailProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/skin/character_skin_detail_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+skin_tone_description = "Warm medium skin tone with natural, subtle regional variation."
+undertone_description = "Warm neutral undertone with a restrained golden note."
+freckles_enabled = false
+freckle_density = 0.0
+freckles_distribution_notes = "No distinctive freckles are part of the approved reference. Do not add visible spot clusters."
+pore_visibility = 0.62
+pore_size_variation = 0.46
+microtexture_strength = 0.58
+pigmentation_variation = 0.24
+redness_variation = 0.13
+under_eye_translucency = 0.18
+subsurface_detail = 0.30
+face_zone_notes = "Use subtle variation around nose, forehead, cheeks and under-eye areas without breaking the overall warm medium complexion."
+texture_stack_notes = "Separate broad colour, medium-scale tonal variation, pores and micro-normal detail. Avoid repeating visible stamps."
+realism_notes = "Retain realistic skin detail and subtle natural variation; keep any light stubble as a separate groom or texture layer, not painted-on shadow."

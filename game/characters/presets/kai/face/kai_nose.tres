@@ -1,12 +1,32 @@
-[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterNoseProfile" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_nose_profile.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+feature_id = "kai.nose"
 feature_kind = 1
 shape_description = "Straight natural bridge with a softly defined tip and balanced alar width."
-distinctive_details = "Subtle cartilage structure and believable nostril shape."
-natural_asymmetry = "Allow mild natural variation in nostril height and bridge alignment."
-surface_detail = "Natural skin transitions and restrained highlights."
+distinctive_details = "Clear bridge plane, natural tip cartilage and proportionate nostril wings."
+natural_asymmetry = "Retain slight nostril and tip asymmetry."
+surface_detail = "Soft highlights through the bridge and tip with natural pore texture."
 display_color = Color(0.0, 0.0, 0.0, 1.0)
+modelling_notes = "Build the radix, dorsum, tip lobule, alae, columella and nostril rims as continuous forms."
+texture_notes = "Keep pores and subtle colour variation consistent with the rest of the face."
+reference_consistency_notes = "Match the bridge line, tip projection and alar width in front and side views."
+avoid_notes = "Avoid a pinched bridge, bulbous exaggerated tip or flat nostril cutout."
+bridge_profile = "Straight"
+bridge_width_ratio = 1.0
+bridge_projection_ratio = 1.04
+radix_height_ratio = 1.0
+tip_shape = "Defined"
+tip_rotation_degrees = 3.0
+alar_width_ratio = 1.02
+nostril_shape = "Oval"
+nostril_axis_degrees = 0.0
+columella_definition = 0.5
+alar_groove_definition = 0.36
+cartilage_notes = "Use clear lower lateral cartilage forms with a natural tip definition and softly structured alar rims."
+transition_notes = "Blend the bridge into the brow region and the alae into the cheeks with no abrupt shading break."
+underside_reference_notes = "Check the nostril floor, columella and alar symmetry from below and in three-quarter view."
+

@@ -10,14 +10,17 @@
 
 [resource]
 script = ExtResource("1")
-overall_shape = "Soft heart-oval face with balanced natural proportions, a gently tapered lower face and subtly defined cheekbones."
-forehead_and_temple_notes = "Natural forehead height with soft temple transitions and a believable hairline."
-cheekbone_notes = "High but softly blended cheekbones; keep the transition into the cheeks natural rather than sharply sculpted."
-facial_harmony_notes = "Distinctive, polished editorial features while retaining small human asymmetries and realistic facial proportions."
+face_id = "luna.face"
+overall_shape = "Soft heart-oval face with balanced adult proportions, gently tapered lower face and softly defined cheekbones."
+forehead_and_temple_notes = "Natural forehead height with soft temple transitions and a believable chestnut hairline."
+cheekbone_notes = "Moderately high, softly blended cheekbones with a gentle transition into the cheeks."
+facial_harmony_notes = "Keep the face distinctive but natural, with small human asymmetries and realistic spacing."
 eyes = ExtResource("2")
 nose = ExtResource("3")
 lips = ExtResource("4")
 brows = ExtResource("5")
 ears = ExtResource("6")
 jawline = ExtResource("7")
-portrait_styling_notes = "Refined editorial grooming, soft warm-toned makeup, natural skin texture and understated eye definition. Avoid heavy retouching."
+portrait_styling_notes = "Understated natural makeup, warm skin tone and clear freckle-free complexion. Do not add freckle dots or spot overlays."
+reference_view_notes = "Match feature spacing and silhouette in front, side, three-quarter and close-up views; retain the same monolid eyes and soft jaw taper."
+facial_topology_notes = "Use clean edge flow around monolid eyelids, nostrils, lips, ears and jaw hinge. Keep deformation loops suitable for speech and facial expression."

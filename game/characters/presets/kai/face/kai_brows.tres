@@ -1,12 +1,28 @@
-[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterBrowProfile" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_brow_profile.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+feature_id = "kai.brows"
 feature_kind = 3
 shape_description = "Full dark brows with a mostly straight line and a gentle outer taper."
 distinctive_details = "Dense but individually defined hairs with natural spacing."
 natural_asymmetry = "Small differences in brow height create a relaxed, expressive look."
 surface_detail = "Visible directional hair strokes without a painted edge."
 display_color = Color(0.075, 0.055, 0.045, 1.0)
+modelling_notes = "Follow the brow ridge with a broad, mostly straight shape and a natural outer taper."
+texture_notes = "Use individual dark hairs with varied length, direction and density."
+reference_consistency_notes = "Keep the brows full and mostly straight without changing their height or silhouette between views."
+avoid_notes = "Avoid blocky brow masses, sharp cosmetic edges or perfectly mirrored arches."
+brow_shape = "Mostly straight"
+brow_density = 0.84
+brow_thickness = 0.68
+arch_position = 0.48
+tail_taper = 0.68
+inner_brow_softness = 0.58
+brow_color = Color(0.075, 0.055, 0.045, 1.0)
+hair_flow_notes = "Inner hairs angle slightly upward; the body travels mostly outward and the tail tapers toward the temple."
+grooming_notes = "Maintain full natural density with visible individual strands and small irregular gaps."
+placement_notes = "Follow the brow ridge and check the brow-to-eye spacing in front and three-quarter views."
+

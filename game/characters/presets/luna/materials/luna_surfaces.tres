@@ -12,6 +12,6 @@ lip_color = Color(0.56, 0.30, 0.31, 1.0)
 hair_roughness = 0.44
 upper_cloth_roughness = 0.78
 lower_cloth_roughness = 0.86
-skin_detail_notes = "Warm olive skin with a soft golden-neutral undertone. Add fine pore variation across the T-zone, subtle cheek texture, tiny freckles across the nose bridge and restrained colour variation. Keep the finish natural, not airbrushed."
+skin_detail_notes = "Warm olive skin with a soft golden-neutral undertone and an even, clear complexion. Preserve fine pores, subtle cheek texture and natural tonal variation. No freckles, no visible spot clusters and no decorative dot overlays."
 eye_material_notes = "Hazel-green iris with amber inner detail, a realistic corneal layer, soft sclera tint and restrained catchlights. Keep eye scale anatomically human."
 hair_material_notes = "Chestnut base with subtle warm caramel variation. The final groom should use strand breakup, root-to-tip variation and natural highlights."

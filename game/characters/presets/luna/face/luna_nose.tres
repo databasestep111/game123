@@ -1,12 +1,32 @@
-[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterNoseProfile" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_nose_profile.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+feature_id = "luna.nose"
 feature_kind = 1
 shape_description = "Straight, refined bridge with a softly rounded natural tip and proportionate alar width."
-distinctive_details = "Gentle bridge-to-tip transition, natural nostril wings and subtle cartilage definition."
-natural_asymmetry = "Allow tiny natural differences between nostril contours."
+distinctive_details = "Gentle bridge-to-tip transition, softly defined nostril wings and a naturally rounded tip."
+natural_asymmetry = "Allow tiny natural differences between nostril contour and alar height."
 surface_detail = "Soft skin highlights around the bridge and tip; avoid hard-edged contouring."
 display_color = Color(0.0, 0.0, 0.0, 1.0)
+modelling_notes = "Keep the bridge continuous from the radix to the tip, with clean nostril rims and believable alar cartilage."
+texture_notes = "Blend pore detail naturally across the nose and cheeks; do not use a separate painted nose highlight."
+reference_consistency_notes = "Match bridge straightness, tip roundness and nostril width across front and profile views."
+avoid_notes = "Avoid pinched nostrils, an over-pointed tip or an artificial razor-straight bridge."
+bridge_profile = "Straight"
+bridge_width_ratio = 0.92
+bridge_projection_ratio = 0.98
+radix_height_ratio = 0.96
+tip_shape = "Soft rounded"
+tip_rotation_degrees = 4.0
+alar_width_ratio = 0.94
+nostril_shape = "Soft teardrop"
+nostril_axis_degrees = 1.5
+columella_definition = 0.42
+alar_groove_definition = 0.30
+cartilage_notes = "Build the lower lateral cartilage as a soft continuous tip form, with gentle alar rims and natural nostril sill thickness."
+transition_notes = "Blend the radix into the glabella and the alae into the cheeks; keep the philtrum and upper lip transition soft."
+underside_reference_notes = "Check nostril shape and alar attachment from below; maintain a natural nasal base without excessive symmetry."
+

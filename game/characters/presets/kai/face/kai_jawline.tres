@@ -1,12 +1,29 @@
-[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterJawlineProfile" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_jawline_profile.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+feature_id = "kai.jawline"
 feature_kind = 5
 shape_description = "Defined oval-rectangular jaw with a natural mandibular angle and proportionate chin."
 distinctive_details = "Clear but not exaggerated jaw transition into the neck."
 natural_asymmetry = "Preserve slight left-right variation in the jaw contour."
 surface_detail = "Natural light and shadow transitions; no overly sharp sculpted edge."
 display_color = Color(0.0, 0.0, 0.0, 1.0)
+modelling_notes = "Define mandibular body and angle with moderate masseter volume, a balanced chin and a smooth neck transition."
+texture_notes = "Keep pores and light stubble detail separate from the underlying skin material."
+reference_consistency_notes = "Maintain the oval-rectangular lower face in front view and a believable chin projection in profile."
+avoid_notes = "Avoid an excessively square jaw, exaggerated chin cleft or artificially sharp jaw edge."
+jaw_shape = "Oval-rectangular"
+jaw_width_ratio = 1.04
+mandibular_angle_degrees = 116.0
+chin_width_ratio = 0.96
+chin_projection_ratio = 1.04
+lower_face_height_ratio = 1.02
+chin_cleft_definition = 0.08
+masseter_definition = 0.42
+jaw_transition_notes = "Use a moderately defined mandibular body and a natural oval-rectangular chin; retain soft tissue over the jaw."
+neck_transition_notes = "Resolve the jaw into the submental area and neck with believable tendons and a relaxed posture."
+profile_check_notes = "Check chin projection, nose-lip-chin alignment and mandibular angle in side and three-quarter views."
+

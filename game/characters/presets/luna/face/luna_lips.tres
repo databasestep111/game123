@@ -1,12 +1,31 @@
-[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterLipProfile" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_lip_profile.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+feature_id = "luna.lips"
 feature_kind = 2
-shape_description = "Balanced natural fullness with a softly defined cupid's bow and rounded lower lip."
-distinctive_details = "Muted rose tone with fine lip texture and a natural moisture line."
-natural_asymmetry = "Subtle variation at the corners for a relaxed neutral expression."
+shape_description = "Balanced natural fullness with a softly defined cupid's bow and gently rounded lower lip."
+distinctive_details = "Muted natural rose tone with fine lip texture and a subtle moisture line."
+natural_asymmetry = "Subtle variation at the corners keeps the resting expression relaxed and lifelike."
 surface_detail = "Fine vertical lip lines and soft specular response; no glossy plastic finish."
 display_color = Color(0.56, 0.30, 0.31, 1.0)
+modelling_notes = "Define the vermilion border, cupid's bow peaks, philtrum columns and mouth corners with soft, connected transitions."
+texture_notes = "Retain fine vertical lines and slight colour variation; use a restrained satin finish."
+reference_consistency_notes = "Keep mouth width, upper-to-lower ratio and natural rose tone stable across the reference views."
+avoid_notes = "Avoid overfilled volume, a sharply outlined lip border or a permanently posed expression."
+cupid_bow_shape = "Soft cupid's bow"
+mouth_width_ratio = 1.0
+upper_to_lower_lip_height_ratio = 0.82
+upper_lip_fullness = 0.52
+lower_lip_fullness = 0.66
+mouth_corner_angle_degrees = 0.0
+vermilion_border_definition = 0.56
+philtrum_definition = 0.44
+lip_line_detail = 0.74
+lip_base_color = Color(0.56, 0.30, 0.31, 1.0)
+mouth_corner_notes = "Rest the mouth corners naturally with a soft commissure and no forced smile."
+texture_notes = "Use fine vertical lip lines, muted rose variation and a subtle moisture highlight. Avoid a wet or glassy finish."
+neutral_expression_notes = "Keep the lips gently closed and relaxed, with no pout or exaggerated expression."
+

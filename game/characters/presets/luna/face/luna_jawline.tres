@@ -1,12 +1,29 @@
-[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterJawlineProfile" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_jawline_profile.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+feature_id = "luna.jawline"
 feature_kind = 5
 shape_description = "Soft tapered jawline flowing into a rounded chin, consistent with the heart-oval face shape."
 distinctive_details = "Natural mandibular angle and smooth cheek-to-jaw transition."
 natural_asymmetry = "Keep the chin and jaw subtly non-symmetrical."
 surface_detail = "Preserve natural shadow transitions without exaggerated contour."
 display_color = Color(0.0, 0.0, 0.0, 1.0)
+modelling_notes = "Build the mandibular body, angle, chin pad and underside as a continuous lower-face structure."
+texture_notes = "Use soft skin shading and broad natural transitions; do not paint contour lines."
+reference_consistency_notes = "Maintain the soft taper in front view and a natural chin projection in profile."
+avoid_notes = "Avoid an overly pointed chin, razor-sharp jaw edge or exaggerated mandibular angle."
+jaw_shape = "Soft tapered"
+jaw_width_ratio = 0.91
+mandibular_angle_degrees = 128.0
+chin_width_ratio = 0.82
+chin_projection_ratio = 0.96
+lower_face_height_ratio = 0.98
+chin_cleft_definition = 0.0
+masseter_definition = 0.16
+jaw_transition_notes = "Blend soft cheeks into the mandibular body and a gently rounded chin; preserve the heart-oval silhouette."
+neck_transition_notes = "Keep the submental transition smooth and anatomically plausible with a relaxed head-and-neck posture."
+profile_check_notes = "Check chin projection and jaw-to-neck line from true side and three-quarter views."
+

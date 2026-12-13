@@ -1,12 +1,31 @@
-[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterLipProfile" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_lip_profile.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+feature_id = "kai.lips"
 feature_kind = 2
 shape_description = "Medium natural fullness with a defined but understated upper-lip contour."
 distinctive_details = "Neutral warm-rose tone, fine lip texture and a natural lower-lip highlight."
 natural_asymmetry = "A slight difference at the corners keeps the resting expression lifelike."
 surface_detail = "Fine lip lines with a low-gloss finish."
 display_color = Color(0.40, 0.23, 0.19, 1.0)
+modelling_notes = "Define vermilion border, philtrum, cupid's bow and mouth corners with subtle transitions."
+texture_notes = "Keep a natural matte-satin finish with fine vertical lines and mild tonal variation."
+reference_consistency_notes = "Maintain mouth width and moderate upper/lower lip volume across all reference views."
+avoid_notes = "Avoid over-defined edges, excessive shine or a forced smile."
+cupid_bow_shape = "Defined cupid's bow"
+mouth_width_ratio = 1.02
+upper_to_lower_lip_height_ratio = 0.78
+upper_lip_fullness = 0.44
+lower_lip_fullness = 0.58
+mouth_corner_angle_degrees = -0.3
+vermilion_border_definition = 0.52
+philtrum_definition = 0.48
+lip_line_detail = 0.68
+lip_base_color = Color(0.40, 0.23, 0.19, 1.0)
+mouth_corner_notes = "Keep the commissures relaxed and neutral, connected naturally into the cheek."
+texture_notes = "Use fine lip lines with a low-gloss finish and subtle warm colour variation."
+neutral_expression_notes = "Rest the lips naturally; keep jaw tension and expression understated."
+

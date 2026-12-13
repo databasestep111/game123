@@ -1,12 +1,30 @@
-[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterEarProfile" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_ear_profile.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+feature_id = "luna.ears"
 feature_kind = 4
-shape_description = "Naturally proportioned ears with soft outer helix and realistic inner folds."
-distinctive_details = "Subtle lobe shape and clean transitions into the side of the head."
-natural_asymmetry = "Minor left-right variation in ear angle and lobe contour."
-surface_detail = "Skin-matched shading with gentle subsurface response."
+shape_description = "Small-to-medium naturally proportioned ears with a soft outer helix and clear inner cartilage folds."
+distinctive_details = "Subtle partially attached lobe, gentle antihelix and clean transition into the side of the head."
+natural_asymmetry = "Minor left-right variation in ear angle, helix contour and lobe attachment."
+surface_detail = "Skin-matched shading with gentle subsurface response and restrained rim warmth."
 display_color = Color(0.0, 0.0, 0.0, 1.0)
+modelling_notes = "Sculpt helix, antihelix, concha, tragus, antitragus and lobe as a coherent anatomical structure."
+texture_notes = "Use slightly thinner-skin response at the rim and lobe; keep colour changes subtle."
+reference_consistency_notes = "Check ear height against brow and nose landmarks and keep the ear partly visible through the hair."
+avoid_notes = "Avoid flat discs, overly sharp cartilage ridges or ears that intersect the hair mesh."
+ear_height_ratio = 0.96
+ear_width_ratio = 0.91
+head_projection_degrees = 11.0
+earlobe_attachment = "Partially attached"
+tragus_scale = "Small"
+helix_definition = 0.74
+antihelix_definition = 0.58
+concha_depth = 0.56
+lobe_fullness = 0.46
+cartilage_notes = "Define a smooth helix rim, gentle antihelix fork, shallow triangular fossa, concha bowl and small tragus."
+attachment_notes = "Blend the ear root into the temporal region; allow chestnut hair to pass naturally around and behind the ear."
+surface_notes = "Keep ear skin close to the warm olive face tone, with only subtle rim translucency."
+

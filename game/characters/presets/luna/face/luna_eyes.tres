@@ -1,12 +1,39 @@
-[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterEyeProfile" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_eye_profile.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+feature_id = "luna.eyes"
 feature_kind = 0
-shape_description = "Almond-shaped hazel-green eyes with a gentle outer-corner lift and natural upper-lid crease."
-distinctive_details = "Green-hazel irises with a subtle amber inner ring, clear limbal edge, naturally sized pupils and realistic wetline."
-natural_asymmetry = "Keep slight differences in lid height and eye opening; avoid perfectly mirrored eyes."
-surface_detail = "Layered iris fibres, soft sclera tint, moist corneal highlights and restrained catchlights."
+shape_description = "Almond-shaped hazel-green monolid eyes with a gentle outer-corner lift and balanced spacing."
+distinctive_details = "Warm hazel-green irises with a muted amber inner ring, darker olive outer rim and naturally sized pupils."
+natural_asymmetry = "Keep slight differences in lid height and opening; do not mirror the eye shapes perfectly."
+surface_detail = "Fine iris fibres, softly tinted sclera, distinct corneal reflections and a restrained moist waterline."
 display_color = Color(0.37, 0.43, 0.22, 1.0)
+modelling_notes = "Sculpt the upper and lower lids as continuous forms with clear lid margins, inner and outer canthi, tear trough and believable orbital support."
+texture_notes = "Use a layered iris texture with radial fibre direction, subtle amber variation and a soft limbal ring. Keep whites slightly warm, never pure white."
+reference_consistency_notes = "Keep the monolid structure, hazel-green iris and gentle outer-corner lift consistent in front, three-quarter and close-up views."
+avoid_notes = "No oversized anime eyes, heavy eyeliner geometry, pure-white sclera or unnaturally sharp catchlights."
+eye_shape = "Almond"
+eyelid_structure = "Monolid"
+interocular_spacing_ratio = 1.0
+width_to_height_ratio = 2.25
+outer_corner_tilt_degrees = 2.5
+upper_lid_coverage = 0.20
+lower_lid_fullness = 0.24
+iris_diameter_to_eye_width = 0.42
+pupil_diameter_to_iris = 0.28
+iris_base_color = Color(0.37, 0.43, 0.22, 1.0)
+iris_inner_ring_color = Color(0.53, 0.34, 0.14, 1.0)
+iris_outer_ring_color = Color(0.20, 0.25, 0.12, 1.0)
+sclera_tint = Color(0.89, 0.87, 0.82, 1.0)
+iris_fibre_definition = 0.88
+corneal_gloss = 0.84
+wetline_definition = 0.68
+eyelash_density = 0.52
+upper_lash_length_mm = 5.8
+iris_pattern_notes = "Use a hazel-green base with fine radial olive fibres, a restrained amber inner ring and a deeper moss-toned limbal edge."
+lid_and_socket_notes = "Preserve the monolid upper lid plane with a natural fold transition, softly defined tear trough and realistic lower-lid thickness."
+eye_asset_notes = "Separate iris, pupil, cornea and sclera material regions where possible; keep lash cards light and naturally tapered."
+

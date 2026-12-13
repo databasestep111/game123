@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CharacterSkinDetailProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/skin/character_skin_detail_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+skin_tone_description = "Warm olive skin with a soft golden-neutral undertone and a natural, even complexion."
+undertone_description = "Warm olive with balanced golden and muted neutral notes."
+freckles_enabled = false
+freckle_density = 0.0
+freckles_distribution_notes = "Disabled by design. Luna's approved face reference has no freckles; do not add freckle dots, clusters, or spot overlays anywhere on the face."
+pore_visibility = 0.56
+pore_size_variation = 0.38
+microtexture_strength = 0.54
+pigmentation_variation = 0.18
+redness_variation = 0.10
+under_eye_translucency = 0.16
+subsurface_detail = 0.28
+face_zone_notes = "Keep nose, cheeks, forehead and chin naturally even. Preserve fine pore detail without introducing freckles or decorative spot patterns."
+texture_stack_notes = "Use soft broad colour variation, fine pores and a low-amplitude micro-normal. No freckle mask, spot overlay or repeated dot pattern."
+realism_notes = "Natural skin with subtle tonal variation and visible fine texture. Keep the complexion clear and entirely freckle-free without airbrushing away pores."

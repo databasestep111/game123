@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CharacterAppearance" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="CharacterAppearance" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://game/characters/appearance/character_appearance.gd" id="1"]
 [ext_resource type="Resource" path="res://game/characters/presets/luna/face/luna_face.tres" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://game/characters/presets/luna/body/luna_body.tres" id="4"]
 [ext_resource type="Resource" path="res://game/characters/presets/luna/materials/luna_surfaces.tres" id="5"]
 [ext_resource type="Resource" path="res://game/characters/presets/luna/model/luna_model_assets.tres" id="6"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/skin/luna_skin_detail.tres" id="7"]
 
 [resource]
 script = ExtResource("1")
@@ -14,4 +15,6 @@ hair = ExtResource("3")
 body = ExtResource("4")
 surfaces = ExtResource("5")
 model_assets = ExtResource("6")
-realism_notes = "Keep Luna recognisably human and adult. Prioritise fine facial anatomy, subtle asymmetry, realistic skin response, separate hair strands, natural hands and feet, and physically plausible clothing. Her signature outfit is a red crop top with black leggings."
+skin_detail = ExtResource("7")
+realism_notes = "Keep Luna recognisably human and adult. Prioritise fine facial anatomy, subtle asymmetry, realistic skin response, separate hair strands, natural hands and feet, and physically plausible clothing. Her signature outfit is a red crop top with black leggings. Her face is clear and freckle-free."
+consistency_notes = "Preserve the approved hazel-green monolid eyes, soft tapered face, chestnut waves, warm olive skin and red-and-black outfit in front, side, rear, three-quarter and close-up views."

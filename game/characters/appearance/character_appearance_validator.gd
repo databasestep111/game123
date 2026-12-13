@@ -23,17 +23,23 @@ static func validate(profile: CharacterVisualProfile) -> PackedStringArray:
 		issues.append("Face profile is missing.")
 	else:
 		if appearance.face.eyes == null:
-			issues.append("Eye feature resource is missing.")
+			issues.append("Typed eye profile is missing.")
 		if appearance.face.nose == null:
-			issues.append("Nose feature resource is missing.")
+			issues.append("Typed nose profile is missing.")
 		if appearance.face.lips == null:
-			issues.append("Lips feature resource is missing.")
+			issues.append("Typed lip profile is missing.")
 		if appearance.face.brows == null:
-			issues.append("Brow feature resource is missing.")
+			issues.append("Typed brow profile is missing.")
 		if appearance.face.ears == null:
-			issues.append("Ear feature resource is missing.")
+			issues.append("Typed ear profile is missing.")
 		if appearance.face.jawline == null:
-			issues.append("Jawline feature resource is missing.")
+			issues.append("Typed jawline profile is missing.")
+
+	if appearance.skin_detail == null:
+		issues.append("Skin detail profile is missing.")
+	elif not appearance.skin_detail.freckles_enabled and appearance.skin_detail.freckle_density > 0.0:
+		issues.append("Skin detail profile has freckles disabled but a non-zero freckle density.")
+
 	if appearance.hair == null:
 		issues.append("Hair profile is missing.")
 	if appearance.body == null:

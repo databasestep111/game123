@@ -10,14 +10,17 @@
 
 [resource]
 script = ExtResource("1")
-overall_shape = "Balanced oval-rectangular adult face with a defined but natural jaw, even cheek structure and a calm, confident expression."
-forehead_and_temple_notes = "Natural forehead plane with soft temple transitions and a realistic hairline."
-cheekbone_notes = "Subtle cheekbone definition and natural mid-face volume; avoid overly sharpened planes."
-facial_harmony_notes = "Polished editorial appearance with distinctive features, realistic facial scale and subtle asymmetry."
+face_id = "kai.face"
+overall_shape = "Balanced oval-rectangular adult face with a natural jaw definition and proportionate chin."
+forehead_and_temple_notes = "Natural forehead height and a textured dark hairline with soft temple transitions."
+cheekbone_notes = "Moderately defined cheekbones with natural soft-tissue transitions."
+facial_harmony_notes = "Keep the face recognisable and natural, preserving subtle asymmetry and realistic feature spacing."
 eyes = ExtResource("2")
 nose = ExtResource("3")
 lips = ExtResource("4")
 brows = ExtResource("5")
 ears = ExtResource("6")
 jawline = ExtResource("7")
-portrait_styling_notes = "Clean, understated grooming with natural skin finish and soft definition around the eyes and brows. Avoid artificial smoothing."
+portrait_styling_notes = "Natural grooming with subtle stubble and no heavy makeup or artificial contour."
+reference_view_notes = "Keep the dark-brown eyes, brow shape, nose profile and oval-rectangular jaw consistent in front, side, three-quarter and close-up views."
+facial_topology_notes = "Use clean deformation loops around eyelids, nostrils, lips and jaw hinge; preserve facial movement without collapsing cheek or mouth forms."

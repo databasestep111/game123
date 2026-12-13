@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CharacterAppearance" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="CharacterAppearance" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://game/characters/appearance/character_appearance.gd" id="1"]
 [ext_resource type="Resource" path="res://game/characters/presets/kai/face/kai_face.tres" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://game/characters/presets/kai/body/kai_body.tres" id="4"]
 [ext_resource type="Resource" path="res://game/characters/presets/kai/materials/kai_surfaces.tres" id="5"]
 [ext_resource type="Resource" path="res://game/characters/presets/kai/model/kai_model_assets.tres" id="6"]
+[ext_resource type="Resource" path="res://game/characters/presets/kai/skin/kai_skin_detail.tres" id="7"]
 
 [resource]
 script = ExtResource("1")
@@ -14,4 +15,6 @@ hair = ExtResource("3")
 body = ExtResource("4")
 surfaces = ExtResource("5")
 model_assets = ExtResource("6")
+skin_detail = ExtResource("7")
 realism_notes = "Keep Kai recognisably human and adult. Prioritise realistic facial anatomy, natural asymmetry, detailed skin, textured hair, correct hands and feet, and physically plausible casual clothing. His signature outfit is a simple off-white T-shirt and charcoal joggers."
+consistency_notes = "Preserve deep-brown eyes, textured dark hair, warm medium skin, natural stubble and the off-white-and-charcoal outfit in every reference view."

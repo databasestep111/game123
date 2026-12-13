@@ -1,12 +1,28 @@
-[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterBrowProfile" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_brow_profile.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+feature_id = "luna.brows"
 feature_kind = 3
-shape_description = "Naturally full chestnut brows with a soft arch and tapered tails."
+shape_description = "Naturally full chestnut brows with a soft arch and gently tapered tails."
 distinctive_details = "Individual hair strokes, slightly varied density and a tidy but not over-shaped silhouette."
 natural_asymmetry = "Small differences in arch height preserve an expressive human face."
 surface_detail = "Hair-like strands with soft directional breakup."
 display_color = Color(0.23, 0.13, 0.08, 1.0)
+modelling_notes = "Treat each brow as a groomed hair region that follows the brow ridge and does not merge into the eyelid."
+texture_notes = "Use fine directional hairs with tonal variation from root to tip."
+reference_consistency_notes = "Maintain the soft arch, chestnut colour and medium-full density in all facial views."
+avoid_notes = "Avoid sharp stencil edges, identical mirrored arches or overly dark blocky brows."
+brow_shape = "Soft arch"
+brow_density = 0.78
+brow_thickness = 0.58
+arch_position = 0.62
+tail_taper = 0.72
+inner_brow_softness = 0.72
+brow_color = Color(0.23, 0.13, 0.08, 1.0)
+hair_flow_notes = "Brush inner hairs slightly upward, mid-brow hairs diagonally outward and tail hairs along the taper."
+grooming_notes = "Keep the brows naturally full with individual strands and a soft lower edge; do not create a cosmetic stencil."
+placement_notes = "Follow the brow ridge and check the orbital spacing in front and three-quarter views."
+

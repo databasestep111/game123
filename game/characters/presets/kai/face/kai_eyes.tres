@@ -1,12 +1,39 @@
-[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterEyeProfile" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_eye_profile.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+feature_id = "kai.eyes"
 feature_kind = 0
-shape_description = "Deep warm-brown eyes with a gently tapered shape and a subtle natural upper-lid fold."
-distinctive_details = "Rich brown iris with fine radial fibres, realistic pupil scale, soft sclera variation and clear wetline."
+shape_description = "Naturally tapered deep-brown eyes with a subtle upper-lid fold and calm, balanced spacing."
+distinctive_details = "Rich brown irises with fine radial fibres, a darker outer ring and realistic pupil scale."
 natural_asymmetry = "Preserve slight variation in lid crease and eye opening."
 surface_detail = "Layered iris detail, a realistic corneal highlight and restrained reflections."
 display_color = Color(0.22, 0.13, 0.075, 1.0)
+modelling_notes = "Sculpt a natural orbital rim, defined but soft upper-lid fold, tear trough and clean canthi."
+texture_notes = "Use layered deep-brown iris fibres, a subtle limbal ring and warm off-white sclera."
+reference_consistency_notes = "Keep the subtle upper-lid fold, dark iris and relaxed eye shape consistent in every view."
+avoid_notes = "Avoid over-large irises, heavy makeup, sharp eyeliner edges or unnaturally bright sclera."
+eye_shape = "Almond"
+eyelid_structure = "Subtle low crease"
+interocular_spacing_ratio = 1.02
+width_to_height_ratio = 2.18
+outer_corner_tilt_degrees = 1.0
+upper_lid_coverage = 0.24
+lower_lid_fullness = 0.20
+iris_diameter_to_eye_width = 0.41
+pupil_diameter_to_iris = 0.29
+iris_base_color = Color(0.22, 0.13, 0.075, 1.0)
+iris_inner_ring_color = Color(0.36, 0.22, 0.11, 1.0)
+iris_outer_ring_color = Color(0.10, 0.07, 0.045, 1.0)
+sclera_tint = Color(0.88, 0.86, 0.81, 1.0)
+iris_fibre_definition = 0.86
+corneal_gloss = 0.82
+wetline_definition = 0.60
+eyelash_density = 0.42
+upper_lash_length_mm = 5.0
+iris_pattern_notes = "Use a deep warm-brown base with subtle amber-brown radial fibres and a dark, soft limbal ring."
+lid_and_socket_notes = "Keep a low, natural upper-lid crease with moderate lid coverage and subtle under-eye structure."
+eye_asset_notes = "Separate iris, pupil, cornea and sclera where practical; keep corneal highlights restrained."
+

@@ -1,12 +1,30 @@
-[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterEarProfile" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_ear_profile.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+feature_id = "kai.ears"
 feature_kind = 4
 shape_description = "Naturally proportioned ears with a clear helix, antihelix and realistic lobe attachment."
-distinctive_details = "Subtle cartilage folds and clean side-head transition."
+distinctive_details = "Subtle cartilage folds, defined tragus and clean side-head transition."
 natural_asymmetry = "Small differences in angle and lobe contour."
 surface_detail = "Skin-matched shading and soft subsurface response."
 display_color = Color(0.0, 0.0, 0.0, 1.0)
+modelling_notes = "Build the helix, antihelix, concha, tragus, antitragus and lobe with soft anatomical continuity."
+texture_notes = "Use natural skin response with slight translucency at the rim and lobe."
+reference_consistency_notes = "Keep ear height, projection and lobe attachment consistent in side and rear views."
+avoid_notes = "Avoid flattened cartilage, floating ear roots or collisions with the hair mesh."
+ear_height_ratio = 1.0
+ear_width_ratio = 0.98
+head_projection_degrees = 13.0
+earlobe_attachment = "Partially attached"
+tragus_scale = "Medium"
+helix_definition = 0.78
+antihelix_definition = 0.68
+concha_depth = 0.62
+lobe_fullness = 0.5
+cartilage_notes = "Define the helix rim, antihelix fork, concha bowl and moderate tragus with natural thickness."
+attachment_notes = "Blend the ear root into the temporal region and check rear attachment beneath the hairline."
+surface_notes = "Keep the ear close to the warm medium skin tone with restrained subsurface scattering."
+
