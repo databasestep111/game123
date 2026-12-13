@@ -1,5 +1,7 @@
 extends Node3D
 class_name CharacterModelBuilder
+
+const ImprovedFaceBuilder = preload("res://ai_workspace/gemini_submissions/character_procedural_face_improved.gd")
 ## Runtime assembly point for the first procedural Luna and Kai model previews.
 ## The generated scene contains real MeshInstance3D geometry, organised into
 ## replaceable body, face, hair and outfit branches.
@@ -61,9 +63,7 @@ func rebuild_model() -> void:
 	var anchors_root := _make_branch(generated, "Attachment_Points")
 
 	CharacterProceduralBody.build(body_root, height_m, masculine, skin_material)
-	CharacterProceduralFace.build(
-		face_root, height_m, masculine, skin_material, eye_color, lip_color, brow_color
-	)
+	ImprovedFaceBuilder.build_from_visual_profile(face_root, profile, height_m)
 	CharacterProceduralHair.build(hair_root, height_m, masculine, appearance.hair)
 	CharacterProceduralOutfit.build(outfit_root, height_m, masculine, profile.outfit)
 	_build_attachment_points(anchors_root, height_m)
