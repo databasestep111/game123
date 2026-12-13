@@ -11,10 +11,10 @@
 [resource]
 script = ExtResource("1")
 face_id = "luna.face"
-overall_shape = "Soft heart-oval face with balanced adult proportions, gently tapered lower face and softly defined cheekbones."
+overall_shape = "Match the supplied close-up reference: softly tapered oval face, gently rounded cheeks, refined natural jaw, balanced adult proportions and subtle East Asian facial characteristics. Preserve the reference silhouette rather than substituting a generic preset face."
 forehead_and_temple_notes = "Natural forehead height with soft temple transitions and a believable chestnut hairline."
 cheekbone_notes = "Moderately high, softly blended cheekbones with a gentle transition into the cheeks."
-facial_harmony_notes = "Keep the face distinctive but natural, with small human asymmetries and realistic spacing."
+facial_harmony_notes = "Match the supplied front and close-up reference for eye spacing, nose-to-mouth proportions, cheek volume and jaw taper. Keep subtle human asymmetry; do not enlarge the eyes or sharpen the chin."
 eyes = ExtResource("2")
 nose = ExtResource("3")
 lips = ExtResource("4")
@@ -22,5 +22,5 @@ brows = ExtResource("5")
 ears = ExtResource("6")
 jawline = ExtResource("7")
 portrait_styling_notes = "Understated natural makeup, warm skin tone and clear freckle-free complexion. Do not add freckle dots or spot overlays."
-reference_view_notes = "Match feature spacing and silhouette in front, side, three-quarter and close-up views; retain the same monolid eyes and soft jaw taper."
+reference_view_notes = "The supplied Dola reference is the visual source of truth. Match its front, side and close-up views: almond monolid hazel-green eyes, softly tapered face, straight refined nose, natural rose lips, warm clear complexion and chestnut waves. Keep the same identity in front, side, rear, three-quarter and close-up views."
 facial_topology_notes = "Use clean edge flow around monolid eyelids, nostrils, lips, ears and jaw hinge. Keep deformation loops suitable for speech and facial expression."
