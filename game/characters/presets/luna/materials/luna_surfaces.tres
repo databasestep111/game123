@@ -4,14 +4,14 @@
 
 [resource]
 script = ExtResource("1")
-skin_albedo = Color(0.60, 0.43, 0.33, 1.0)
+skin_albedo = Color(0.73, 0.59, 0.49, 1.0)
 skin_roughness = 0.84
 skin_subsurface_strength = 0.24
-eye_color = Color(0.37, 0.43, 0.22, 1.0)
-lip_color = Color(0.56, 0.30, 0.31, 1.0)
+eye_color = Color(0.30, 0.25, 0.14, 1.0)
+lip_color = Color(0.62, 0.35, 0.35, 1.0)
 hair_roughness = 0.44
 upper_cloth_roughness = 0.78
 lower_cloth_roughness = 0.86
-skin_detail_notes = "Warm olive skin with a soft golden-neutral undertone and an even, clear complexion. Preserve fine pores, subtle cheek texture and natural tonal variation. No freckles, no visible spot clusters and no decorative dot overlays."
-eye_material_notes = "Hazel-green iris with amber inner detail, a realistic corneal layer, soft sclera tint and restrained catchlights. Keep eye scale anatomically human."
+skin_detail_notes = "Light warm beige skin with a soft neutral-golden undertone, matching the supplied portrait reference and an even, clear complexion. Preserve fine pores, subtle cheek texture and natural tonal variation. No freckles, no visible spot clusters and no decorative dot overlays."
+eye_material_notes = "Warm brown-hazel iris with subtle amber and olive detail, a realistic corneal layer, soft sclera tint and restrained catchlights. Keep eye scale anatomically human."
 hair_material_notes = "Chestnut base with subtle warm caramel variation. The final groom should use strand breakup, root-to-tip variation and natural highlights."
