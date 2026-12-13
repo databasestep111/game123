@@ -1,37 +1,28 @@
-# Character face improvement candidate
+# Character face improvement — reference-matched update
 
-Status: **review candidate only — not integrated or Godot-tested**.
+Status: **Connected to the procedural model builder; not yet Godot-compiled or visually tested.**
 
-## Files
-- Original Gemini submission: `geminis_code_here` (preserved unchanged).
-- Improved candidate: `character_procedural_face_improved.gd`.
-- Existing production builder remains unchanged.
+## Reference authority
+The supplied Dola reference image is the source of truth for Luna and Kai. Luna's face, skin, eye tone, hair silhouette and outfit must follow the image rather than generic preset defaults. The original Gemini submission remains preserved unchanged.
 
-## Improvements applied
-1. Uses a unique class name, `CharacterProceduralFaceImproved`, so the candidate can coexist with the current `CharacterProceduralFace`.
-2. Adds `build_from_visual_profile()`, which reads the existing `CharacterVisualProfile` and `CharacterSurfaceProfile` resources. It supplies the approved skin, eye, lip and hair-derived brow colours rather than relying on unrelated hard-coded defaults.
-3. Derives Kai's soft-skin, highlight, cheek, shadow, crease and stubble colours from his actual skin colour.
-4. Removes unsupported StandardMaterial3D subsurface-scattering property names. The project uses GL Compatibility; standard-material SSS is not supported by Compatibility or Mobile renderers.
-5. Removes the separate upper eyelid fold from Luna's monolid setup.
-6. Places the stubble mesh in the general face-detail group rather than the eyebrow group.
-7. Keeps the original public `build()` signature available in the candidate for comparison and later integration.
+## Changes made
+1. Updated the improved procedural face builder to read Luna's authored eye, nose and lip proportions from her CharacterFaceProfile, plus skin, eye and lip colours from CharacterSurfaceProfile.
+2. Connected CharacterModelBuilder to CharacterProceduralFaceImproved.build_from_visual_profile(), so the improved face code is now the builder's active face path.
+3. Updated Luna's authored face description to the supplied reference: softly tapered oval face, natural East Asian features, almond monolid eyes, refined straight nose, gently rounded cheeks and natural rose lips.
+4. Adjusted Luna's palette toward the reference's light warm-beige skin and warm brown-hazel eyes with subtle amber/olive detail. Kept her chestnut waves and red crop top with black leggings.
+5. Updated Kai's outfit profile to match the plain white T-shirt, charcoal joggers and light grey trainers in the reference.
+6. Retained compatibility fixes: no unsupported standard-material SSS properties, no separate upper eyelid fold for Luna's monolid, and stubble uses the general face-detail group.
 
-## Suggested builder change (not applied)
-In `game/characters/procedural/character_model_builder.gd`, replace the existing `CharacterProceduralFace.build(...)` call with:
+## Files changed
+- ai_workspace/gemini_submissions/character_procedural_face_improved.gd
+- game/characters/procedural/character_model_builder.gd
+- game/characters/presets/luna/face/luna_face.tres
+- game/characters/presets/luna/materials/luna_surfaces.tres
+- game/characters/presets/luna/face/luna_eyes.tres
+- game/characters/presets/kai/outfit/kai_outfit.tres
 
-```gdscript
-CharacterProceduralFaceImproved.build_from_visual_profile(
-    face_root,
-    profile,
-    height_m
-)
-```
-
-This is an integration proposal only. Do not remove the original script until the candidate parses and renders correctly in the target Godot version.
-
-## Important limitations
-- The face remains procedural overlapping ellipsoids and lofted tubes; it is a detailed blockout, not a photorealistic sculpt.
-- The generated eye layers and facial overlays still need visual inspection for intersections, shading seams and scale.
-- The geometry has not been run in Godot. Static code review cannot confirm parser success, mesh winding in every case, or Android frame-time cost.
-- Subsurface scattering is intentionally not enabled for this project's current renderer.
-- For higher realism, the next meaningful step is replacing the main head mass with a continuous authored head mesh and using texture maps for pores, skin roughness, eyelid transitions and subtle facial colour variation.
+## Limitations
+- The face is still generated from overlapping ellipsoids and lofted tubes. It is a procedural preview, not a photorealistic sculpt.
+- The code has not been compiled or run in Godot, and no Android visual/performance test has been performed.
+- The supplied image is a 2D reference; it guides proportions and appearance but does not provide a 3D mesh.
+- Check the model from front, side, rear and three-quarter views in Godot before treating the result as approved.
