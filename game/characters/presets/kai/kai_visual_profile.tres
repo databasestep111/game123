@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CharacterVisualProfile" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/character_visual_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://game/characters/presets/kai/kai_appearance.tres" id="2"]
+[ext_resource type="Resource" path="res://game/characters/presets/kai/outfit/kai_outfit.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+content_id = "character.kai"
+display_name = "Kai"
+pronouns = "he/him"
+adult_age = 25
+appearance = ExtResource("2")
+outfit = ExtResource("3")
+visual_summary = "Adult man with a polished high-fashion editorial presence, textured dark espresso hair, deep brown eyes, warm medium skin, a naturally defined face, an off-white T-shirt and charcoal joggers."
+art_direction = "Photorealistic contemporary fashion-editorial character presentation grounded in believable human anatomy. Use detailed skin and hair shading, soft cinematic key light, realistic cotton fabric response and restrained retouching."

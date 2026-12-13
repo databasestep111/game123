@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+feature_kind = 0
+shape_description = "Deep warm-brown eyes with a gently tapered shape and a subtle natural upper-lid fold."
+distinctive_details = "Rich brown iris with fine radial fibres, realistic pupil scale, soft sclera variation and clear wetline."
+natural_asymmetry = "Preserve slight variation in lid crease and eye opening."
+surface_detail = "Layered iris detail, a realistic corneal highlight and restrained reflections."
+display_color = Color(0.22, 0.13, 0.075, 1.0)

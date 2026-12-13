@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CharacterBodyProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/body/character_body_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+height_m = 1.76
+silhouette_description = "Tall, poised adult editorial silhouette with balanced natural proportions and believable anatomy."
+proportion_notes = "Build a realistic adult base mesh with natural shoulder, torso, hip, knee and limb relationships. Do not exaggerate proportions."
+posture_description = "Relaxed upright posture, open shoulders and a confident but comfortable centre of balance."
+shoulder_and_torso_notes = "Natural shoulder slope, clear clavicle and ribcage landmarks, with smooth transitions into the waist and pelvis."
+arm_and_hand_notes = "Elegant but anatomically correct hands with separate fingers, realistic knuckles, subtle tendons and natural nail beds."
+leg_and_foot_notes = "Anatomically sound feet and ankles; footwear should sit correctly without clipping."
+rigging_notes = "Use a clean humanoid rig with deformation loops at shoulders, elbows, wrists, hips and knees. Keep skinning smooth at the crop-top and leggings boundaries."

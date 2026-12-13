@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="CharacterModelAssetSet" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/models/character_model_asset_set.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+asset_status = "No finished 3D mesh, rig, groom or texture images have been assigned. Import the final character scene and assign it to full_character_scene."

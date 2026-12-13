@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+feature_kind = 4
+shape_description = "Naturally proportioned ears with soft outer helix and realistic inner folds."
+distinctive_details = "Subtle lobe shape and clean transitions into the side of the head."
+natural_asymmetry = "Minor left-right variation in ear angle and lobe contour."
+surface_detail = "Skin-matched shading with gentle subsurface response."
+display_color = Color(0.0, 0.0, 0.0, 1.0)

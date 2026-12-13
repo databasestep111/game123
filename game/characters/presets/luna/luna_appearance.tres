@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CharacterAppearance" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/character_appearance.gd" id="1"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/face/luna_face.tres" id="2"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/hair/luna_hair.tres" id="3"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/body/luna_body.tres" id="4"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/materials/luna_surfaces.tres" id="5"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/model/luna_model_assets.tres" id="6"]
+
+[resource]
+script = ExtResource("1")
+face = ExtResource("2")
+hair = ExtResource("3")
+body = ExtResource("4")
+surfaces = ExtResource("5")
+model_assets = ExtResource("6")
+realism_notes = "Keep Luna recognisably human and adult. Prioritise fine facial anatomy, subtle asymmetry, realistic skin response, separate hair strands, natural hands and feet, and physically plausible clothing. Her signature outfit is a red crop top with black leggings."

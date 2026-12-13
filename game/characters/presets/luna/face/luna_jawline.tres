@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+feature_kind = 5
+shape_description = "Soft tapered jawline flowing into a rounded chin, consistent with the heart-oval face shape."
+distinctive_details = "Natural mandibular angle and smooth cheek-to-jaw transition."
+natural_asymmetry = "Keep the chin and jaw subtly non-symmetrical."
+surface_detail = "Preserve natural shadow transitions without exaggerated contour."
+display_color = Color(0.0, 0.0, 0.0, 1.0)

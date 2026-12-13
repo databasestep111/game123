@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CharacterHairProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/hair/character_hair_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+style = "Dark espresso hair with a textured, casually swept top and neat tapered sides."
+length = "Short-to-medium top with shorter sides."
+parting = "Loose natural direction rather than a rigid part."
+hairline = "Natural irregular hairline with subtle temple recession appropriate to an adult."
+texture = "Dense textured strands with controlled separation, soft movement and a few flyaways."
+base_color = Color(0.055, 0.043, 0.035, 1.0)
+highlight_color = Color(0.15, 0.105, 0.075, 1.0)
+grooming_notes = "Effortlessly styled, clean and contemporary; retain natural volume and individual strand detail."
+closeup_detail_notes = "Use a strand-based or groomed hair asset with a believable hairline, layered clumps, fine flyaways and controlled directional highlights."

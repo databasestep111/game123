@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CharacterFaceProfile" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_face_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/face/luna_eyes.tres" id="2"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/face/luna_nose.tres" id="3"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/face/luna_lips.tres" id="4"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/face/luna_brows.tres" id="5"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/face/luna_ears.tres" id="6"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/face/luna_jawline.tres" id="7"]
+
+[resource]
+script = ExtResource("1")
+overall_shape = "Soft heart-oval face with balanced natural proportions, a gently tapered lower face and subtly defined cheekbones."
+forehead_and_temple_notes = "Natural forehead height with soft temple transitions and a believable hairline."
+cheekbone_notes = "High but softly blended cheekbones; keep the transition into the cheeks natural rather than sharply sculpted."
+facial_harmony_notes = "Distinctive, polished editorial features while retaining small human asymmetries and realistic facial proportions."
+eyes = ExtResource("2")
+nose = ExtResource("3")
+lips = ExtResource("4")
+brows = ExtResource("5")
+ears = ExtResource("6")
+jawline = ExtResource("7")
+portrait_styling_notes = "Refined editorial grooming, soft warm-toned makeup, natural skin texture and understated eye definition. Avoid heavy retouching."

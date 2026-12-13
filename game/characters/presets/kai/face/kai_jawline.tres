@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+feature_kind = 5
+shape_description = "Defined oval-rectangular jaw with a natural mandibular angle and proportionate chin."
+distinctive_details = "Clear but not exaggerated jaw transition into the neck."
+natural_asymmetry = "Preserve slight left-right variation in the jaw contour."
+surface_detail = "Natural light and shadow transitions; no overly sharp sculpted edge."
+display_color = Color(0.0, 0.0, 0.0, 1.0)

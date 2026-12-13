@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CharacterBodyProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/body/character_body_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+height_m = 1.83
+silhouette_description = "Tall adult masculine silhouette with a relaxed, balanced frame and natural proportions."
+proportion_notes = "Use plausible adult anatomy, believable joint placement and natural variation. Do not exaggerate shoulders, chest or limb proportions."
+posture_description = "Relaxed upright stance with loose shoulders and an easy, confident centre of balance."
+shoulder_and_torso_notes = "Natural shoulder slope, believable ribcage and torso volume, and smooth transitions into the pelvis."
+arm_and_hand_notes = "Anatomically correct hands with separate fingers, realistic knuckles, subtle tendons and natural nail beds."
+leg_and_foot_notes = "Natural ankle and foot anatomy with a clean fit inside casual trainers."
+rigging_notes = "Use a clean humanoid rig with sufficient deformation loops at shoulders, elbows, wrists, hips and knees. Ensure T-shirt and jogger meshes deform without clipping."

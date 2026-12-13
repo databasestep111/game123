@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+feature_kind = 0
+shape_description = "Almond-shaped hazel-green eyes with a gentle outer-corner lift and natural upper-lid crease."
+distinctive_details = "Green-hazel irises with a subtle amber inner ring, clear limbal edge, naturally sized pupils and realistic wetline."
+natural_asymmetry = "Keep slight differences in lid height and eye opening; avoid perfectly mirrored eyes."
+surface_detail = "Layered iris fibres, soft sclera tint, moist corneal highlights and restrained catchlights."
+display_color = Color(0.37, 0.43, 0.22, 1.0)

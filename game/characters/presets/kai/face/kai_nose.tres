@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+feature_kind = 1
+shape_description = "Straight natural bridge with a softly defined tip and balanced alar width."
+distinctive_details = "Subtle cartilage structure and believable nostril shape."
+natural_asymmetry = "Allow mild natural variation in nostril height and bridge alignment."
+surface_detail = "Natural skin transitions and restrained highlights."
+display_color = Color(0.0, 0.0, 0.0, 1.0)

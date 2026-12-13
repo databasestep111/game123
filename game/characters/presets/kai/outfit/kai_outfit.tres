@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CharacterOutfit" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/character_outfit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+upper_body = "Casual off-white heavyweight cotton crew-neck T-shirt with a clean collar, relaxed natural drape and realistic sleeve hems."
+upper_color = Color(0.82, 0.79, 0.72, 1.0)
+lower_body = "Charcoal tapered joggers in soft matte cotton fleece with a comfortable waistband, subtle cuffs, believable pockets and natural folds."
+lower_color = Color(0.12, 0.125, 0.14, 1.0)
+outer_layer = "None"
+footwear = "Minimal charcoal trainers with a textured rubber sole and restrained material contrast."
+footwear_color = Color(0.085, 0.085, 0.095, 1.0)
+accessories = "Minimal casual accessories; no outer layer. The signature outfit is a simple T-shirt and joggers."
+upper_fabric_roughness = 0.84
+lower_fabric_roughness = 0.89
+footwear_roughness = 0.76
+fabric_and_fit_notes = "The T-shirt should use opaque heavyweight cotton with a natural collar, shoulder seams, sleeve hems and soft drape. Joggers should use matte cotton fleece with a waistband, pockets, cuffs and believable folds at the hips, knees and ankles."

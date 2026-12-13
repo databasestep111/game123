@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterFacialFeature" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_facial_feature.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+feature_kind = 2
+shape_description = "Medium natural fullness with a defined but understated upper-lip contour."
+distinctive_details = "Neutral warm-rose tone, fine lip texture and a natural lower-lip highlight."
+natural_asymmetry = "A slight difference at the corners keeps the resting expression lifelike."
+surface_detail = "Fine lip lines with a low-gloss finish."
+display_color = Color(0.40, 0.23, 0.19, 1.0)

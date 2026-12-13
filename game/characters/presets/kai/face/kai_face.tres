@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CharacterFaceProfile" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/face/character_face_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://game/characters/presets/kai/face/kai_eyes.tres" id="2"]
+[ext_resource type="Resource" path="res://game/characters/presets/kai/face/kai_nose.tres" id="3"]
+[ext_resource type="Resource" path="res://game/characters/presets/kai/face/kai_lips.tres" id="4"]
+[ext_resource type="Resource" path="res://game/characters/presets/kai/face/kai_brows.tres" id="5"]
+[ext_resource type="Resource" path="res://game/characters/presets/kai/face/kai_ears.tres" id="6"]
+[ext_resource type="Resource" path="res://game/characters/presets/kai/face/kai_jawline.tres" id="7"]
+
+[resource]
+script = ExtResource("1")
+overall_shape = "Balanced oval-rectangular adult face with a defined but natural jaw, even cheek structure and a calm, confident expression."
+forehead_and_temple_notes = "Natural forehead plane with soft temple transitions and a realistic hairline."
+cheekbone_notes = "Subtle cheekbone definition and natural mid-face volume; avoid overly sharpened planes."
+facial_harmony_notes = "Polished editorial appearance with distinctive features, realistic facial scale and subtle asymmetry."
+eyes = ExtResource("2")
+nose = ExtResource("3")
+lips = ExtResource("4")
+brows = ExtResource("5")
+ears = ExtResource("6")
+jawline = ExtResource("7")
+portrait_styling_notes = "Clean, understated grooming with natural skin finish and soft definition around the eyes and brows. Avoid artificial smoothing."
