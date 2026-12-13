@@ -22,5 +22,5 @@ brows = ExtResource("5")
 ears = ExtResource("6")
 jawline = ExtResource("7")
 portrait_styling_notes = "Understated natural makeup, warm skin tone and clear freckle-free complexion. Do not add freckle dots or spot overlays."
-reference_view_notes = "The supplied Dola reference is the visual source of truth. Match its front, side and close-up views: almond monolid hazel-green eyes, softly tapered face, straight refined nose, natural rose lips, warm clear complexion and chestnut waves. Keep the same identity in front, side, rear, three-quarter and close-up views."
+reference_view_notes = "The supplied Dola reference is the visual source of truth. Match its front, side and close-up views: almond monolid warm brown-hazel eyes, softly tapered face, straight refined nose, natural rose lips, light warm beige complexion and chestnut waves. Keep the same identity in front, side, rear, three-quarter and close-up views."
 facial_topology_notes = "Use clean edge flow around monolid eyelids, nostrils, lips, ears and jaw hinge. Keep deformation loops suitable for speech and facial expression."
