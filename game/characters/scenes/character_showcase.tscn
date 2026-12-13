@@ -1,0 +1,58 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://game/characters/scenes/luna/luna.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://game/characters/scenes/kai/kai.tscn" id="2"]
+
+[sub_resource type="Environment" id="Environment_showcase"]
+background_mode = 1
+background_color = Color(0.105, 0.115, 0.135, 1)
+ambient_light_color = Color(0.54, 0.57, 0.64, 1)
+ambient_light_energy = 0.7
+tonemap_mode = 2
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
+size = Vector2(16, 16)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
+albedo_color = Color(0.16, 0.17, 0.19, 1)
+roughness = 0.92
+
+[node name="CharacterShowcase" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_showcase")
+
+[node name="Luna" parent="." instance=ExtResource("1")]
+position = Vector3(-0.78, 0, 0)
+
+[node name="Kai" parent="." instance=ExtResource("2")]
+position = Vector3(0.78, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 1.08, -5.35)
+rotation_degrees = Vector3(-2.0, 180.0, 0.0)
+current = true
+fov = 42.0
+
+[node name="Key_Light" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-38, 155, 0)
+light_color = Color(1, 0.93, 0.84, 1)
+light_energy = 1.35
+shadow_enabled = true
+
+[node name="Fill_Light" type="OmniLight3D" parent="."]
+position = Vector3(2.1, 1.9, -2.2)
+light_color = Color(0.69, 0.79, 1, 1)
+light_energy = 0.72
+omni_range = 7.0
+
+[node name="Rim_Light" type="OmniLight3D" parent="."]
+position = Vector3(-2.0, 2.3, 1.8)
+light_color = Color(0.78, 0.84, 1, 1)
+light_energy = 1.05
+omni_range = 6.0
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.025, 0)
+mesh = SubResource("PlaneMesh_floor")
+material_override = SubResource("StandardMaterial3D_floor")

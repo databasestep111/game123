@@ -1,6 +1,6 @@
 # Character appearance data
 
-This folder contains reusable, data-driven appearance schemas and Godot presentation helpers. Character presets live under `presets/`; imported geometry and authored textures remain separate assets.
+This folder contains reusable, data-driven appearance schemas and Godot presentation helpers. Character presets live under `presets/`; imported production geometry and authored textures remain separate assets.
 
 ## Resource layers
 
@@ -22,6 +22,12 @@ Luna's skin detail resource explicitly disables freckles and sets freckle densit
 
 ## Applying materials
 
-Call `CharacterAppearanceApplier.apply(model_root, visual_profile)` after the character scene has been instantiated. Imported mesh nodes must be placed in the relevant groups: `character_skin`, `character_hair`, `character_clothing_upper`, `character_clothing_lower`, `character_footwear`, and optionally `character_clothing_outer`.
+Call `CharacterAppearanceApplier.apply(model_root, visual_profile)` after a character scene has been instantiated and production mesh nodes are available. Imported mesh nodes can be placed in the relevant groups: `character_skin`, `character_hair`, `character_clothing_upper`, `character_clothing_lower`, `character_footwear`, and optionally `character_clothing_outer`.
 
-This system styles existing geometry and stores production briefs; it does not generate human anatomy or replace sculpting, retopology, UVs, rigging, hair grooming, clothing simulation or texture authoring. The model asset slots remain unassigned until real Blender exports are created and imported.
+## Procedural first-pass geometry
+
+The scripts in `game/characters/procedural/` generate the initial in-engine model blockouts. They build separate body, face, hair and outfit branches from the approved appearance profiles. This provides real editable Godot mesh geometry for proportion checks and scene integration.
+
+The procedural geometry is a starting blockout, not a substitute for production sculpting, retopology, UVs, authored skin/fabric textures, hair grooming or humanoid rigging. Replace each generated branch with higher quality assets as those become available; keep the profiles as the appearance source of truth.
+
+No movement, animation, combat, stats, inventory, dialogue or story behaviour is added by this appearance layer.

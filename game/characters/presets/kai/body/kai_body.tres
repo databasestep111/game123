@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-height_m = 1.83
-silhouette_description = "Tall adult masculine silhouette with a relaxed, balanced frame and natural proportions."
+height_m = 1.84
+silhouette_description = "Adult man with a relaxed, balanced natural frame. At 1.84 metres he is 14 centimetres taller than Luna."
 proportion_notes = "Use plausible adult anatomy, believable joint placement and natural variation. Do not exaggerate shoulders, chest or limb proportions."
 posture_description = "Relaxed upright stance with loose shoulders and an easy, confident centre of balance."
 shoulder_and_torso_notes = "Natural shoulder slope, believable ribcage and torso volume, and smooth transitions into the pelvis."

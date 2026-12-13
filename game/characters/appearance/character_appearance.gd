@@ -1,7 +1,8 @@
 extends Resource
 class_name CharacterAppearance
 ## Appearance-only data shared by all character presets.
-## Geometry remains in imported 3D assets; these resources describe and style it.
+## Character geometry is assembled from procedural preview meshes or imported
+## production assets; these resources describe and style either representation.
 
 @export var face: CharacterFaceProfile
 @export var skin_detail: CharacterSkinDetailProfile
