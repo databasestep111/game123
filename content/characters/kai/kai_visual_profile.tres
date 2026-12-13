@@ -7,33 +7,33 @@
 [sub_resource type="Resource" id="CharacterAppearance_kai"]
 script = ExtResource("2_appearance")
 skin_tone = Color(0.58, 0.39, 0.28, 1)
-skin_undertone = "warm neutral"
-skin_detail_notes = "Natural skin texture with subtle pores, gentle tonal variation and a little sun warmth."
-face_shape = "Balanced oval-square face with a softly defined jaw."
-eye_description = "Deep-set, relaxed eyes with an observant expression."
+skin_undertone = "warm medium with balanced golden-neutral variation"
+skin_detail_notes = "Natural realistic skin with fine pores, subtle microtexture, restrained tonal variation and believable warm subsurface response. Preserve natural detail without adding decorative freckles or artificial spot patterns."
+face_shape = "Adult Korean man with a balanced oval-square facial structure, softly defined jawline, natural chin projection and smooth transitions from cheek to mandibular angle. Retain subtle left-right asymmetry."
+eye_description = "Naturally proportioned deep brown eyes with a relaxed, observant gaze, believable upper and lower lid thickness, clear inner and outer corners and realistic orbital support."
 eye_color = Color(0.19, 0.11, 0.07, 1)
-eyebrow_description = "Dark, naturally full brows with a slightly uneven real-world shape."
-nose_and_lips_notes = "Straight nose, natural lips and slight asymmetry around the smile."
-hair_style = "Short-to-medium textured hair with a loose, slightly tousled top and neat sides."
+eyebrow_description = "Thick dark brows with individual hair strands, a mostly natural horizontal shape and slight real-world density variation. Avoid a sharply drawn or overly groomed appearance."
+nose_and_lips_notes = "Proportionate straight-to-gently contoured nasal bridge, naturally shaped tip and nostrils, and relaxed lips with subtle natural texture. Add faint, neatly kept stubble along the jaw and upper lip without making it a heavy beard."
+hair_style = "Short-to-medium dark textured hair with a softly tousled top, natural directional volume and neat but not shaved sides. Preserve the same hairline and silhouette in front, side and rear views."
 hair_color = Color(0.055, 0.045, 0.04, 1)
-hair_detail_notes = "Dark espresso hair with soft natural highlights, individual strands and a few loose strands at the fringe."
-facial_details = "Light, neatly kept stubble and a small faint mark through one eyebrow."
-silhouette_description = "Natural, believable adult proportions with a balanced, casually athletic appearance. Avoid exaggerated muscles or proportions."
-posture_description = "Easy upright posture, relaxed shoulders and an understated confident stance."
-realism_notes = "Adult man, age 23. Camera-ready fashion-campaign presence with natural anatomy, realistic skin and subtle facial asymmetry."
+hair_detail_notes = "Dark espresso hair with realistic individual strands, varied strand thickness, subtle natural highlights, soft clumping and a few loose fringe strands. Avoid plastic shine and a single sculpted hair shell."
+facial_details = "Warm medium skin, deep brown eyes, thick dark textured hair, softly defined jaw and faint natural stubble. Keep expression calm and neutral with believable facial asymmetry."
+silhouette_description = "Natural adult male proportions with a balanced everyday build. Keep shoulders, torso, pelvis, limbs, hands and feet anatomically plausible; avoid exaggerated muscle definition or stylised proportions."
+posture_description = "Neutral relaxed standing posture with shoulders at ease, arms resting naturally and balanced weight distribution. Keep the same body proportions across all turnaround views."
+realism_notes = "Adult man, age 25. Grounded photorealistic Korean character design. Prioritise facial plane continuity, realistic skin response, strand-based hair, subtle stubble, natural hands and feet, and consistent identity across orthographic views and close-ups."
 
 [sub_resource type="Resource" id="CharacterOutfit_kai"]
 script = ExtResource("3_outfit")
-upper_body = "Off-white crew-neck cotton T-shirt."
+upper_body = "Signature plain off-white regular-fit crew-neck T-shirt in soft cotton, with a clean neckline, natural shoulder seams and realistic fabric drape. No overshirt or jacket."
 upper_color = Color(0.88, 0.85, 0.78, 1)
-lower_body = "Dark charcoal straight-tapered casual trousers."
+lower_body = "Signature charcoal casual joggers with a comfortable tapered fit, elastic waistband, visible drawstring, practical pockets, ribbed ankle cuffs and natural cotton-fleece creasing."
 lower_color = Color(0.105, 0.11, 0.13, 1)
-outer_layer = "Slate-blue lightweight overshirt worn open over the T-shirt."
+outer_layer = "None. Keep the approved primary outfit limited to the off-white T-shirt and charcoal joggers."
 outer_color = Color(0.16, 0.23, 0.31, 1)
-footwear = "Clean low-profile off-white trainers with a dark sole."
-footwear_color = Color(0.82, 0.8, 0.74, 1)
-accessories = "Simple dark wristwatch; no oversized jewellery or visible logos."
-fabric_and_fit_notes = "Casual premium streetwear with comfortable fit. Give the overshirt visible buttons, seams and natural drape; the T-shirt should show soft cotton folds and the trousers subtle fabric creases."
+footwear = "Simple casual trainers in a restrained charcoal palette, with a distinct rubber sole and realistic fabric or synthetic upper."
+footwear_color = Color(0.22, 0.22, 0.23, 1)
+accessories = "No prominent accessories. Keep the reference outfit clean and consistent; do not add a watch, jewellery or props unless separately approved."
+fabric_and_fit_notes = "T-shirt should read as soft cotton jersey with fine knit response, collar ribbing, shoulder seams and gentle gravity-driven folds. Joggers should read as midweight cotton blend with an elastic waistband, functional drawstring, pocket openings, tapered legs and ribbed cuffs. Keep all fabrics opaque and physically plausible."
 fabric_roughness = 0.8
 
 [resource]
@@ -41,8 +41,8 @@ script = ExtResource("1_profile")
 content_id = "character.kai"
 display_name = "Kai"
 pronouns = "he/him"
-adult_age = 23
+adult_age = 25
 appearance = SubResource("CharacterAppearance_kai")
 outfit = SubResource("CharacterOutfit_kai")
-visual_summary = "Kai is a confident adult man with warm medium skin, dark brown eyes, textured espresso hair and a relaxed, camera-ready presence. His signature outfit is an off-white T-shirt, slate-blue overshirt, charcoal trousers and clean trainers."
-art_direction = "Grounded photorealism with realistic skin texture, individual hair strands, natural facial asymmetry and detailed everyday fabrics. Use cinematic but believable lighting."
+visual_summary = "Kai is an adult Korean man with warm medium skin, deep brown eyes, dark textured hair, a softly defined jaw and faint natural stubble. His signature outfit is a plain off-white T-shirt, charcoal joggers and simple casual trainers."
+art_direction = "Production-oriented photorealism. Preserve one recognisable identity across front, side, back, three-quarter and facial close-up references. Use neutral studio lighting and a plain light-grey background for modelling turnarounds. Render realistic skin pores, individual hair strands, subtle stubble and physically plausible cotton fabrics. No overshirt, scenery, props, fantasy armour or action posing."

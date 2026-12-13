@@ -7,33 +7,33 @@
 [sub_resource type="Resource" id="CharacterAppearance_luna"]
 script = ExtResource("2_appearance")
 skin_tone = Color(0.72, 0.55, 0.43, 1)
-skin_undertone = "warm olive"
-skin_detail_notes = "Light natural freckles across the bridge of the nose; subtle pores and realistic tonal variation."
-face_shape = "Soft oval face with a defined but natural jawline."
-eye_description = "Almond-shaped, expressive eyes with a calm, direct gaze."
+skin_undertone = "warm olive with balanced golden-neutral variation"
+skin_detail_notes = "Completely freckle-free face: no freckles, beauty marks, moles, spot clusters, painted dots or decorative overlays. Preserve realistic fine pores, subtle peach-fuzz response, gentle tonal variation around the nose and cheeks, natural eyelid and lip transitions, and restrained subsurface warmth. Do not airbrush the skin smooth."
+face_shape = "Adult Korean woman with a soft heart-oval facial silhouette, balanced forehead, gently tapered lower face, softly defined cheekbones and a natural jaw transition. Preserve subtle left-right asymmetry."
+eye_description = "Almond-shaped Korean monolid eyes with a soft, natural upper-lid plane, gently lifted outer corners and anatomically believable spacing. Keep the gaze calm and direct; avoid oversized or stylised proportions."
 eye_color = Color(0.36, 0.42, 0.22, 1)
-eyebrow_description = "Full, softly shaped dark brows with individual hair detail."
-nose_and_lips_notes = "Straight natural nose and softly defined lips; preserve facial asymmetry."
-hair_style = "Long, loose layered waves, parted slightly off-centre and falling past the shoulders."
+eyebrow_description = "Naturally full, softly structured dark chestnut brows with individual hair direction, a restrained arch and subtle natural density variation."
+nose_and_lips_notes = "Straight refined nasal bridge with a softly rounded natural tip, proportionate alar width and carefully blended nostril rims. Lips have a natural muted rose tone, softly defined cupid's bow, fine vertical lip texture and a relaxed neutral resting shape."
+hair_style = "Long, thick chestnut waves falling past the shoulders, with layered natural movement, a slightly off-centre part and believable root lift. Keep the hair silhouette consistent from front, profile and rear."
 hair_color = Color(0.16, 0.075, 0.035, 1)
-hair_detail_notes = "Deep chestnut brown with subtle warm highlights, individual strands and a few natural flyaways."
-facial_details = "A small beauty mark near the left cheek and faint freckles; polished but not airbrushed."
-silhouette_description = "Natural, believable adult proportions with a balanced everyday silhouette. Her fashion-model presence comes from confident styling and posture, not exaggerated anatomy."
-posture_description = "Upright but relaxed, poised stance and comfortable movement."
-realism_notes = "Adult woman, age 22. Photogenic, high-fashion editorial presence while retaining natural anatomy, skin texture and facial asymmetry."
+hair_detail_notes = "Rich chestnut brown with restrained warm highlights, fine strand breakup, varied strand thickness, natural clumping, soft flyaways and realistic root-to-tip colour variation. Avoid a solid helmet-like mass or plastic shine."
+facial_details = "Clear, entirely freckle-free complexion with no beauty mark. Maintain natural Korean facial structure, hazel-green monolid eyes, soft cheek transitions, realistic ears and a gently tapered jaw. No heavy makeup; use only understated natural skin and lip tones."
+silhouette_description = "Natural, believable adult proportions. The editorial fashion presence comes from styling, garment fit and poised presentation rather than exaggerated anatomy. Keep shoulders, torso, pelvis, hands and feet anatomically plausible."
+posture_description = "Neutral relaxed standing posture with level shoulders, naturally resting arms and balanced weight. The same proportions and posture reference should carry across front, side and back views."
+realism_notes = "Adult woman, age 24. Grounded photorealistic Korean character design. Prioritise coherent facial planes, natural asymmetry, realistic skin response, detailed hair strands, clean hands and feet, and consistent identity across orthographic views and close-ups."
 
 [sub_resource type="Resource" id="CharacterOutfit_luna"]
 script = ExtResource("3_outfit")
-upper_body = "Fitted red short-sleeve crop top with a clean neckline and hem sitting around the natural waist."
+upper_body = "Signature fitted red short-sleeve crop top with a simple clean neckline, opaque stretch fabric, accurate seam placement and a natural hem. No logos or extra layers."
 upper_color = Color(0.78, 0.035, 0.055, 1)
-lower_body = "Black high-waisted full-length leggings in opaque matte stretch fabric."
+lower_body = "Signature black high-waisted full-length leggings in opaque matte stretch fabric, with a clean waistband, subtle side and inseam construction, realistic tension folds and restrained stitching."
 lower_color = Color(0.035, 0.035, 0.045, 1)
-outer_layer = "No outer layer in the primary look."
+outer_layer = "None. Keep the approved primary outfit limited to the red crop top and black leggings."
 outer_color = Color(0.12, 0.12, 0.14, 1)
-footwear = "Minimal black low-profile trainers."
+footwear = "Simple black casual trainers with a practical low-profile silhouette, clearly defined sole, subtle tread and lightly worn sole-edge detail."
 footwear_color = Color(0.055, 0.055, 0.06, 1)
-accessories = "Small understated gold hoop earrings and a slim dark wristband."
-fabric_and_fit_notes = "Keep the crop top and leggings fully opaque, with realistic stitching, seams, stretch and cloth folds. The outfit is sporty casual streetwear, not lingerie or a costume."
+accessories = "No prominent accessories. Keep the reference outfit clean and consistent; do not add jewellery or props unless separately approved."
+fabric_and_fit_notes = "Use physically plausible opaque sportswear materials. The top should show fine knit structure, restrained stretch response and small natural folds. Leggings should have matte fabric response, visible but subtle seams and believable compression without transparency. Trainers should have distinct upper, midsole and outsole materials."
 fabric_roughness = 0.82
 
 [resource]
@@ -41,8 +41,8 @@ script = ExtResource("1_profile")
 content_id = "character.luna"
 display_name = "Luna"
 pronouns = "she/her"
-adult_age = 22
+adult_age = 24
 appearance = SubResource("CharacterAppearance_luna")
 outfit = SubResource("CharacterOutfit_luna")
-visual_summary = "Luna is a confident adult woman with warm olive-toned skin, hazel-green eyes, long chestnut waves and a distinctive, camera-ready editorial presence. Her signature look is a red crop top, black leggings and minimal black trainers."
-art_direction = "Grounded photorealism with natural skin texture, realistic hair strands, nuanced facial expression and detailed opaque fabrics. Use soft, cinematic light without beauty-filter smoothing."
+visual_summary = "Luna is an adult Korean woman with warm olive skin, hazel-green monolid eyes, a clear freckle-free face, long chestnut waves and a natural soft heart-oval facial structure. Her signature outfit is a fitted red crop top, black high-waisted leggings and simple black trainers."
+art_direction = "Production-oriented photorealism. Preserve one recognisable identity across front, side, back, three-quarter and facial close-up references. Use neutral studio lighting and a plain light-grey background for modelling turnarounds. Render fine skin pores without freckles or beauty marks, strand-based hair detail, physically plausible opaque fabrics and natural human proportions. No scenery, props, fantasy armour or action posing."
