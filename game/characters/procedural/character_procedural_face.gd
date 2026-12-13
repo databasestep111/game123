@@ -54,6 +54,15 @@ static func build(
 	for side in [-1.0, 1.0]:
 		var eye_center := Vector3(side * 0.036, center_y + h * 0.008, -0.071)
 		CharacterProceduralGeometry.add_ellipsoid(
+			parent, "Cheekbone_%s" % side,
+			Vector3(side * 0.060, center_y - h * 0.035, -0.060),
+			Vector3(0.043, h * 0.024, 0.032), head_material, "character_skin"
+		)
+		CharacterProceduralDetail.add_eye_rim(
+			parent, "Eye_Socket_Rim_%s" % side,
+			eye_center + Vector3(0.0, 0.0, -0.009), 0.034, h * 0.011, brows
+		)
+		CharacterProceduralGeometry.add_ellipsoid(
 			parent, "Eye_White_%s" % side, eye_center,
 			Vector3(0.034, h * 0.0125, 0.014), sclera, "character_face_detail"
 		)

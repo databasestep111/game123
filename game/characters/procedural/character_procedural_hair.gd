@@ -64,6 +64,18 @@ static func _build_luna_hair(parent: Node3D, h: float, base: Material, highlight
 				Vector3(x_end, end_y, 0.052),
 				0.016, highlight if strand % 3 == 0 else base, "character_hair"
 			)
+	# Fine flyaways soften the outer silhouette at close camera distances.
+	var flyaway := CharacterProceduralGeometry.make_material(Color(0.30,0.20,0.12),0.43)
+	for index in range(8):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var offset := float(index / 2) * 0.014
+		CharacterProceduralDetail.add_flyaway(
+			parent,"Luna_Flyaway_%d" % index,
+			Vector3(side*(0.025+offset),h*0.958,0.025),
+			Vector3(side*(0.065+offset),h*0.985,0.010),
+			Vector3(side*(0.105+offset),h*0.951,0.018),
+			Vector3(side*(0.116+offset),h*0.922,0.024),flyaway
+		)
 	# A few broad crown locks keep the centre part readable without covering the eyes.
 	for side in [-1.0, 1.0]:
 		CharacterProceduralGeometry.add_segment(
@@ -94,6 +106,15 @@ static func _build_kai_hair(parent: Node3D, h: float, base: Material, highlight:
 		CharacterProceduralGeometry.add_segment(
 			parent, "Hair_Swept_Clump_%d" % clump, start, finish,
 			0.014, highlight if clump % 3 == 0 else base, "character_hair"
+		)
+	# Separate fine locks add texture to the swept front silhouette.
+	var fringe_detail := CharacterProceduralGeometry.make_material(Color(0.22,0.15,0.09),0.43)
+	for index in range(5):
+		var x := (float(index)-2.0)*0.032
+		CharacterProceduralDetail.add_flyaway(
+			parent,"Kai_Front_Lock_%d" % index,
+			Vector3(x,h*0.973,-0.066),Vector3(x+0.018,h*0.989,-0.084),
+			Vector3(x+0.028,h*0.958,-0.091),Vector3(x+0.020,h*0.944,-0.088),fringe_detail
 		)
 	# A small fringe section creates the loose, natural front edge.
 	CharacterProceduralGeometry.add_ellipsoid(

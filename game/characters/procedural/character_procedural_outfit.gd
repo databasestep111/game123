@@ -45,6 +45,17 @@ static func _build_luna_outfit(parent: Node3D, h: float, outfit: CharacterOutfit
 		parent, "Luna_Crop_Top_Hem", Vector3(0.0, h * 0.625, -0.003),
 		Vector3(0.294, h * 0.008, 0.173), seam, "character_clothing_upper"
 	)
+	var hem_points:=PackedVector3Array([
+		Vector3(-0.145,h*0.625,-0.090),Vector3(-0.075,h*0.622,-0.145),
+		Vector3(0.0,h*0.621,-0.169),Vector3(0.075,h*0.622,-0.145),Vector3(0.145,h*0.625,-0.090)
+	])
+	CharacterProceduralDetail.add_seam(parent,"Luna_Hem_Stitching",hem_points,seam,0.0017)
+	for side in [-1.0,1.0]:
+		CharacterProceduralDetail.add_fold(
+			parent,"Luna_Top_Fold_%s" % side,
+			Vector3(side*0.128,h*0.720,-0.108),Vector3(side*0.139,h*0.690,-0.126),
+			Vector3(side*0.131,h*0.656,-0.130),Vector3(side*0.142,h*0.635,-0.112),seam
+		)
 
 	# High waistband and separate upper/lower leg pieces give the leggings a clean silhouette.
 	CharacterProceduralGeometry.add_ellipsoid(
@@ -100,6 +111,17 @@ static func _build_kai_outfit(parent: Node3D, h: float, outfit: CharacterOutfit)
 		parent, "Kai_Collar_Band", Vector3(0.0, h * 0.786, -0.006),
 		Vector3(0.076, h * 0.014, 0.081), detail, "character_clothing_upper"
 	)
+	var collar_points:=PackedVector3Array([
+		Vector3(-0.071,h*0.785,-0.078),Vector3(-0.040,h*0.777,-0.094),
+		Vector3(0.0,h*0.773,-0.101),Vector3(0.040,h*0.777,-0.094),Vector3(0.071,h*0.785,-0.078)
+	])
+	CharacterProceduralDetail.add_seam(parent,"Kai_Collar_Stitching",collar_points,detail,0.0017)
+	for side in [-1.0,1.0]:
+		CharacterProceduralDetail.add_fold(
+			parent,"Kai_Shirt_Drape_%s" % side,
+			Vector3(side*0.105,h*0.744,-0.140),Vector3(side*0.118,h*0.711,-0.156),
+			Vector3(side*0.110,h*0.679,-0.157),Vector3(side*0.121,h*0.651,-0.140),detail
+		)
 
 	CharacterProceduralGeometry.add_ellipsoid(
 		parent, "Kai_Jogger_Waistband", Vector3(0.0, h * 0.535, 0.0),
