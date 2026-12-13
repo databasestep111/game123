@@ -26,6 +26,6 @@ philtrum_definition = 0.48
 lip_line_detail = 0.68
 lip_base_color = Color(0.40, 0.23, 0.19, 1.0)
 mouth_corner_notes = "Keep the commissures relaxed and neutral, connected naturally into the cheek."
-texture_notes = "Use fine lip lines with a low-gloss finish and subtle warm colour variation."
+lip_texture_notes = "Use fine lip lines with a low-gloss finish and subtle warm colour variation."
 neutral_expression_notes = "Rest the lips naturally; keep jaw tension and expression understated."
 

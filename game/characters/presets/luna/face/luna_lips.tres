@@ -26,6 +26,6 @@ philtrum_definition = 0.44
 lip_line_detail = 0.74
 lip_base_color = Color(0.56, 0.30, 0.31, 1.0)
 mouth_corner_notes = "Rest the mouth corners naturally with a soft commissure and no forced smile."
-texture_notes = "Use fine vertical lip lines, muted rose variation and a subtle moisture highlight. Avoid a wet or glassy finish."
+lip_texture_notes = "Use fine vertical lip lines, muted rose variation and a subtle moisture highlight. Avoid a wet or glassy finish."
 neutral_expression_notes = "Keep the lips gently closed and relaxed, with no pout or exaggerated expression."
 

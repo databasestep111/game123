@@ -13,5 +13,5 @@ class_name CharacterLipProfile
 @export_range(0.0, 1.0, 0.01) var lip_line_detail: float = 0.7
 @export var lip_base_color: Color = Color(0.54, 0.30, 0.31, 1.0)
 @export_multiline var mouth_corner_notes: String = "Model the commissures, oral fissure and soft transitions into the surrounding cheek without a permanent smile."
-@export_multiline var texture_notes: String = "Use fine vertical lip lines, subtle tonal variation and a restrained moisture highlight; avoid a plastic or wet-look finish."
+@export_multiline var lip_texture_notes: String = "Use fine vertical lip lines, subtle tonal variation and a restrained moisture highlight; avoid a plastic or wet-look finish."
 @export_multiline var neutral_expression_notes: String = "Rest the lips naturally with a relaxed jaw and no forced smile, pout or exaggerated expression."
