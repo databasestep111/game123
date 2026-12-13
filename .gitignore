@@ -1,0 +1,14 @@
+# Godot generated/editor state
+.godot/
+.import/
+export.cfg
+export_presets.cfg
+
+# Local editor and operating-system files
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Local exports and build output
+/build/
+/dist/
