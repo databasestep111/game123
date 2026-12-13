@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-upper_body = "Casual off-white heavyweight cotton crew-neck T-shirt with a clean collar, relaxed natural drape and realistic sleeve hems."
+upper_body = "Plain white heavyweight cotton crew-neck T-shirt with a clean collar, relaxed natural drape and realistic sleeve hems."
 upper_color = Color(0.96, 0.96, 0.95, 1.0)
 lower_body = "Charcoal tapered joggers in soft matte cotton fleece with a comfortable waistband, subtle cuffs, believable pockets and natural folds."
 lower_color = Color(0.12, 0.125, 0.14, 1.0)
