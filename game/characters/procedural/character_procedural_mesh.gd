@@ -132,16 +132,16 @@ static func _quad(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vect
 		uv_a: Vector2, uv_b: Vector2, uv_c: Vector2, uv_d: Vector2) -> void:
 	tool.set_uv(uv_a)
 	tool.add_vertex(a)
+	tool.set_uv(uv_c)
+	tool.add_vertex(c)
 	tool.set_uv(uv_b)
 	tool.add_vertex(b)
-	tool.set_uv(uv_c)
-	tool.add_vertex(c)
 	tool.set_uv(uv_a)
 	tool.add_vertex(a)
-	tool.set_uv(uv_c)
-	tool.add_vertex(c)
 	tool.set_uv(uv_d)
 	tool.add_vertex(d)
+	tool.set_uv(uv_c)
+	tool.add_vertex(c)
 
 
 static func _attach(parent: Node3D, node_name: String, mesh: ArrayMesh,
