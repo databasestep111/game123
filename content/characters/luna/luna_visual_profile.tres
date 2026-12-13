@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="CharacterVisualProfile" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/character_visual_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://game/characters/appearance/character_appearance.gd" id="2_appearance"]
+[ext_resource type="Script" path="res://game/characters/appearance/character_outfit.gd" id="3_outfit"]
+
+[sub_resource type="Resource" id="CharacterAppearance_luna"]
+script = ExtResource("2_appearance")
+skin_tone = Color(0.72, 0.55, 0.43, 1)
+skin_undertone = "warm olive"
+skin_detail_notes = "Light natural freckles across the bridge of the nose; subtle pores and realistic tonal variation."
+face_shape = "Soft oval face with a defined but natural jawline."
+eye_description = "Almond-shaped, expressive eyes with a calm, direct gaze."
+eye_color = Color(0.36, 0.42, 0.22, 1)
+eyebrow_description = "Full, softly shaped dark brows with individual hair detail."
+nose_and_lips_notes = "Straight natural nose and softly defined lips; preserve facial asymmetry."
+hair_style = "Long, loose layered waves, parted slightly off-centre and falling past the shoulders."
+hair_color = Color(0.16, 0.075, 0.035, 1)
+hair_detail_notes = "Deep chestnut brown with subtle warm highlights, individual strands and a few natural flyaways."
+facial_details = "A small beauty mark near the left cheek and faint freckles; polished but not airbrushed."
+silhouette_description = "Natural, believable adult proportions with a balanced everyday silhouette. Her fashion-model presence comes from confident styling and posture, not exaggerated anatomy."
+posture_description = "Upright but relaxed, poised stance and comfortable movement."
+realism_notes = "Adult woman, age 22. Photogenic, high-fashion editorial presence while retaining natural anatomy, skin texture and facial asymmetry."
+
+[sub_resource type="Resource" id="CharacterOutfit_luna"]
+script = ExtResource("3_outfit")
+upper_body = "Fitted red short-sleeve crop top with a clean neckline and hem sitting around the natural waist."
+upper_color = Color(0.78, 0.035, 0.055, 1)
+lower_body = "Black high-waisted full-length leggings in opaque matte stretch fabric."
+lower_color = Color(0.035, 0.035, 0.045, 1)
+outer_layer = "No outer layer in the primary look."
+outer_color = Color(0.12, 0.12, 0.14, 1)
+footwear = "Minimal black low-profile trainers."
+footwear_color = Color(0.055, 0.055, 0.06, 1)
+accessories = "Small understated gold hoop earrings and a slim dark wristband."
+fabric_and_fit_notes = "Keep the crop top and leggings fully opaque, with realistic stitching, seams, stretch and cloth folds. The outfit is sporty casual streetwear, not lingerie or a costume."
+fabric_roughness = 0.82
+
+[resource]
+script = ExtResource("1_profile")
+content_id = "character.luna"
+display_name = "Luna"
+pronouns = "she/her"
+adult_age = 22
+appearance = SubResource("CharacterAppearance_luna")
+outfit = SubResource("CharacterOutfit_luna")
+visual_summary = "Luna is a confident adult woman with warm olive-toned skin, hazel-green eyes, long chestnut waves and a distinctive, camera-ready editorial presence. Her signature look is a red crop top, black leggings and minimal black trainers."
+art_direction = "Grounded photorealism with natural skin texture, realistic hair strands, nuanced facial expression and detailed opaque fabrics. Use soft, cinematic light without beauty-filter smoothing."
