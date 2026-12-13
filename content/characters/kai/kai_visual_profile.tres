@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="CharacterVisualProfile" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/character_visual_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://game/characters/appearance/character_appearance.gd" id="2_appearance"]
+[ext_resource type="Script" path="res://game/characters/appearance/character_outfit.gd" id="3_outfit"]
+
+[sub_resource type="Resource" id="CharacterAppearance_kai"]
+script = ExtResource("2_appearance")
+skin_tone = Color(0.58, 0.39, 0.28, 1)
+skin_undertone = "warm neutral"
+skin_detail_notes = "Natural skin texture with subtle pores, gentle tonal variation and a little sun warmth."
+face_shape = "Balanced oval-square face with a softly defined jaw."
+eye_description = "Deep-set, relaxed eyes with an observant expression."
+eye_color = Color(0.19, 0.11, 0.07, 1)
+eyebrow_description = "Dark, naturally full brows with a slightly uneven real-world shape."
+nose_and_lips_notes = "Straight nose, natural lips and slight asymmetry around the smile."
+hair_style = "Short-to-medium textured hair with a loose, slightly tousled top and neat sides."
+hair_color = Color(0.055, 0.045, 0.04, 1)
+hair_detail_notes = "Dark espresso hair with soft natural highlights, individual strands and a few loose strands at the fringe."
+facial_details = "Light, neatly kept stubble and a small faint mark through one eyebrow."
+silhouette_description = "Natural, believable adult proportions with a balanced, casually athletic appearance. Avoid exaggerated muscles or proportions."
+posture_description = "Easy upright posture, relaxed shoulders and an understated confident stance."
+realism_notes = "Adult man, age 23. Camera-ready fashion-campaign presence with natural anatomy, realistic skin and subtle facial asymmetry."
+
+[sub_resource type="Resource" id="CharacterOutfit_kai"]
+script = ExtResource("3_outfit")
+upper_body = "Off-white crew-neck cotton T-shirt."
+upper_color = Color(0.88, 0.85, 0.78, 1)
+lower_body = "Dark charcoal straight-tapered casual trousers."
+lower_color = Color(0.105, 0.11, 0.13, 1)
+outer_layer = "Slate-blue lightweight overshirt worn open over the T-shirt."
+outer_color = Color(0.16, 0.23, 0.31, 1)
+footwear = "Clean low-profile off-white trainers with a dark sole."
+footwear_color = Color(0.82, 0.8, 0.74, 1)
+accessories = "Simple dark wristwatch; no oversized jewellery or visible logos."
+fabric_and_fit_notes = "Casual premium streetwear with comfortable fit. Give the overshirt visible buttons, seams and natural drape; the T-shirt should show soft cotton folds and the trousers subtle fabric creases."
+fabric_roughness = 0.8
+
+[resource]
+script = ExtResource("1_profile")
+content_id = "character.kai"
+display_name = "Kai"
+pronouns = "he/him"
+adult_age = 23
+appearance = SubResource("CharacterAppearance_kai")
+outfit = SubResource("CharacterOutfit_kai")
+visual_summary = "Kai is a confident adult man with warm medium skin, dark brown eyes, textured espresso hair and a relaxed, camera-ready presence. His signature outfit is an off-white T-shirt, slate-blue overshirt, charcoal trousers and clean trainers."
+art_direction = "Grounded photorealism with realistic skin texture, individual hair strands, natural facial asymmetry and detailed everyday fabrics. Use cinematic but believable lighting."
