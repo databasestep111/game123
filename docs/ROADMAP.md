@@ -1,5 +1,12 @@
 # Technical Roadmap
 
+## Stage 1 — World foundation: The Elderwild
+- [x] Add the initial Elderwild procedural terrain foundation to `game/world/terrain/`.
+- [x] Keep terrain generation as a reusable world-module system, separate from scene composition.
+- [ ] Validate the terrain script in the project's Godot 4 version.
+- [ ] Create the first Elderwild world scene and connect the terrain generator.
+- [ ] Profile chunk generation and collision on the target Android device.
+
 ## Foundation (current)
 - [x] Establish modular project layout and conventions.
 - [x] Add initial typed domain resources and service contracts.
