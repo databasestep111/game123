@@ -598,11 +598,20 @@ class SeamCheckReport:
 	var max_stone_weight_delta: float = -1.0
 	var max_normal_angle_deg: float = -1.0
 
-	func is_seamless(max_height_err_m: float = 0.0001, max_weight_err: float = 0.0001) -> bool:
+	func is_seamless(
+		max_height_err_m: float = 0.0001,
+		max_weight_err: float = 0.0001,
+		max_normal_angle_err_deg: float = 0.5
+	) -> bool:
 		if not are_adjacent or samples_checked <= 0:
 			return false
 		var max_w_err := maxf(max_grass_weight_delta, maxf(max_soil_weight_delta, max_stone_weight_delta))
-		return max_height_delta_m <= max_height_err_m and max_w_err <= max_weight_err
+		return (
+			max_height_delta_m <= max_height_err_m
+			and max_w_err <= max_weight_err
+			and max_normal_angle_deg >= 0.0
+			and max_normal_angle_deg <= max_normal_angle_err_deg
+		)
 
 
 class Stage2FieldBank:
@@ -874,7 +883,7 @@ void fragment() {
 
 	float sun_shade = clamp(v_env_signals.x + (n_macro - 0.5) * 0.28, -1.0, 1.0);
 	float sunlit_amt = smoothstep(0.08, 0.72, sun_shade) * (0.55 + 0.45 * n_med);
-	float shaded_amt = smoothstep(-0.08, -0.75, sun_shade) * (0.55 + 0.45 * (1.0 - n_med));
+	float shaded_amt = smoothstep(-0.75, -0.08, -sun_shade) * (0.55 + 0.45 * (1.0 - n_med));
 
 	vec3 grass_col = grass_main_col;
 	grass_col = mix(grass_col, grass_sun_col, sunlit_amt * grass_sun_gain);
@@ -1721,19 +1730,26 @@ static func check_chunk_edge_seam(
 	var max_st := 0.0
 	var max_ang := 0.0
 
+	var origin_a := chunk_origin_xz(chunk_a, size_m)
+	var origin_b := chunk_origin_xz(chunk_b, size_m)
+
 	for i in range(n + 1):
 		var frac := float(i) / float(n)
-		var wx: float
-		var wz: float
+		var pos_a: Vector2
+		var pos_b: Vector2
 		if delta.x != 0:
-			wx = float(maxi(chunk_a.x, chunk_b.x)) * size_m
-			wz = float(chunk_a.y) * size_m + frac * size_m
+			var edge_a_x := origin_a.x + (size_m if delta.x > 0 else 0.0)
+			var edge_b_x := origin_b.x + (0.0 if delta.x > 0 else size_m)
+			pos_a = Vector2(edge_a_x, origin_a.y + frac * size_m)
+			pos_b = Vector2(edge_b_x, origin_b.y + frac * size_m)
 		else:
-			wx = float(chunk_a.x) * size_m + frac * size_m
-			wz = float(maxi(chunk_a.y, chunk_b.y)) * size_m
+			var edge_a_z := origin_a.y + (size_m if delta.y > 0 else 0.0)
+			var edge_b_z := origin_b.y + (0.0 if delta.y > 0 else size_m)
+			pos_a = Vector2(origin_a.x + frac * size_m, edge_a_z)
+			pos_b = Vector2(origin_b.x + frac * size_m, edge_b_z)
 
-		var sa := sample_primary_point(wx, wz, step_m, active_spec, bank)
-		var sb := sample_primary_point(wx, wz, step_m, active_spec, bank)
+		var sa := sample_primary_point(pos_a.x, pos_a.y, step_m, active_spec, bank)
+		var sb := sample_primary_point(pos_b.x, pos_b.y, step_m, active_spec, bank)
 
 		max_h = maxf(max_h, absf(sa.elevation.height - sb.elevation.height))
 		max_g = maxf(max_g, absf(sa.grass_weight - sb.grass_weight))
