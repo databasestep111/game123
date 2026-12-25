@@ -2,6 +2,10 @@
 
 A modular, data-driven 3D fantasy RPG built with Godot 4 and GDScript.
 
+## Current game stage
+
+**Stage 1 — World foundation: The Elderwild terrain.** The first development stage is establishing the initial biome's procedural ground and terrain foundation. This is a technical foundation, not yet a playable level; scene composition and integration will follow after validation.
+
 ## Project status
 This branch establishes the first maintainable project foundation. It is an architecture scaffold, not a completed game. Validate it in the pinned Godot version before building the first playable slice.
 
