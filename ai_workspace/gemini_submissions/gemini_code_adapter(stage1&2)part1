@@ -1,0 +1,1726 @@
+extends RefCounted
+class_name ElderwildStage1Stage2CoreBridge
+
+const PART_NUMBER := 1
+const TOTAL_PARTS := 5
+const BRIDGE_VERSION := "5.1.5-part1-complete-godot4"
+
+const DEFAULT_WORLD_SEED: int = 1001
+const DEFAULT_CHUNK_SIZE_M: float = 32.0
+const DEFAULT_SUBDIVISIONS: int = 32
+const DEFAULT_SAMPLE_STEP_M: float = 1.0
+const DEFAULT_LINE_STEPS: int = 16
+const DEFAULT_PATCH_POINTS_PER_AXIS: int = 5
+const DEFAULT_TRANSITION_THRESHOLD: float = 0.15
+
+const MIN_SAMPLE_STEP_M: float = 0.05
+const MAX_SAMPLE_STEP_M: float = 128.0
+const MIN_LINE_STEPS: int = 1
+const MAX_LINE_STEPS: int = 2048
+const MIN_PATCH_AXIS_POINTS: int = 1
+const MAX_PATCH_AXIS_POINTS: int = 129
+const MAX_PATCH_HALF_EXTENT_M: float = 1024.0
+const MIN_PATCH_HALF_EXTENT_M: float = 0.05
+
+const WEIGHT_SUM_EPSILON: float = 0.000001
+const NORMAL_LEN_EPSILON: float = 0.000001
+const FLOAT_COMPARE_EPSILON: float = 0.00001
+
+const EXTRA_SPEC_CANDIDATE_PROPS: PackedStringArray = PackedStringArray([
+	"blend_sharpness",
+	"triplanar_sharpness",
+	"moisture_threshold",
+	"slope_threshold",
+	"detail_scale",
+	"uv_scale",
+	"normal_strength",
+	"ao_strength",
+])
+
+
+enum BridgeCode {
+	OK = 0,
+	CONTEXT_NULL = 1,
+	SPEC_MISSING = 2,
+	INVALID_NUMERIC_INPUT = 3,
+	INVALID_COORDINATE = 4,
+	WEIGHT_DEGENERATE_FALLBACK = 5,
+	WEIGHT_DRIFT_CORRECTED = 6,
+	FINGERPRINT_MISMATCH_REBUILT = 7,
+	SUBAREA_SWITCHED = 8,
+	SEED_SYNCHRONIZED = 9,
+	CHUNK_METRICS_UPDATED = 10,
+	SNAPSHOT_RESTORED = 11,
+	SNAPSHOT_INVALID = 12,
+	IMPLICIT_CONTEXT_CREATED = 13,
+	EXTERNAL_API_FALLBACK = 14,
+}
+
+
+enum WeightProjectionMode {
+	CLAMP_AND_NORMALIZE = 0,
+	STRICT_SIMPLEX = 1,
+	DOMINANT_SNAP_ON_DEGENERATE = 2,
+}
+
+
+class DiagnosticEvent:
+	var code: int = BridgeCode.OK
+	var severity: String = "INFO"
+	var message: String = ""
+	var context_tag: String = ""
+	var tick_usec: int = 0
+
+	func _init(
+		p_code: int = BridgeCode.OK,
+		p_severity: String = "INFO",
+		p_message: String = "",
+		p_context_tag: String = ""
+	) -> void:
+		code = p_code
+		severity = p_severity
+		message = p_message
+		context_tag = p_context_tag
+		tick_usec = Time.get_ticks_usec()
+
+	func is_error() -> bool:
+		return severity == "ERROR"
+
+	func is_warning() -> bool:
+		return severity == "WARN" or severity == "WARNING"
+
+	func format_line() -> String:
+		return "[%s][%s][code=%d] %s" % [
+			severity,
+			context_tag if not context_tag.is_empty() else "core",
+			code,
+			message,
+		]
+
+
+class DiagnosticLog:
+	var max_entries: int = 256
+	var events: Array[DiagnosticEvent] = []
+	var error_count: int = 0
+	var warning_count: int = 0
+	var correction_count: int = 0
+	var _mutex: Mutex = Mutex.new()
+	var _use_lock: bool = false
+
+	func _init(p_max_entries: int = 256, p_use_lock: bool = false) -> void:
+		max_entries = clampi(p_max_entries, 16, 4096)
+		_use_lock = p_use_lock
+
+	func _lock() -> void:
+		if _use_lock and _mutex != null:
+			_mutex.lock()
+
+	func _unlock() -> void:
+		if _use_lock and _mutex != null:
+			_mutex.unlock()
+
+	func clear() -> void:
+		_lock()
+		events.clear()
+		error_count = 0
+		warning_count = 0
+		correction_count = 0
+		_unlock()
+
+	func record(code: int, severity: String, message: String, context_tag: String = "") -> DiagnosticEvent:
+		_lock()
+		var ev := DiagnosticEvent.new(code, severity, message, context_tag)
+		if ev.is_error():
+			error_count += 1
+		elif ev.is_warning():
+			warning_count += 1
+		else:
+			correction_count += 1
+
+		if events.size() >= max_entries:
+			events.pop_front()
+		events.append(ev)
+		_unlock()
+		return ev
+
+	func latest() -> DiagnosticEvent:
+		_lock()
+		var out: DiagnosticEvent
+		if events.is_empty():
+			out = DiagnosticEvent.new(BridgeCode.OK, "INFO", "No events recorded.", "log")
+		else:
+			out = events[events.size() - 1]
+		_unlock()
+		return out
+
+	func has_errors() -> bool:
+		_lock()
+		var res := error_count > 0
+		_unlock()
+		return res
+
+	func dump_lines() -> PackedStringArray:
+		_lock()
+		var out := PackedStringArray()
+		out.resize(events.size())
+		for i in range(events.size()):
+			out[i] = events[i].format_line()
+		_unlock()
+		return out
+
+
+class BridgeConfig:
+	var world_seed: int = DEFAULT_WORLD_SEED
+	var subarea_id: StringName = StringName(&"meadow")
+	var sync_stage1_seed: bool = true
+	var auto_sanitize_specs: bool = true
+	var detect_spec_mutation: bool = true
+	var warn_on_implicit_context: bool = true
+	var strict_explicit_context: bool = false
+	var thread_safe: bool = false
+	var weight_projection_mode: int = WeightProjectionMode.CLAMP_AND_NORMALIZE
+	var default_chunk_size_m: float = DEFAULT_CHUNK_SIZE_M
+	var default_subdivisions: int = DEFAULT_SUBDIVISIONS
+	var default_sample_step_m: float = DEFAULT_SAMPLE_STEP_M
+	var default_line_steps: int = DEFAULT_LINE_STEPS
+	var default_patch_points_per_axis: int = DEFAULT_PATCH_POINTS_PER_AXIS
+	var transition_threshold: float = DEFAULT_TRANSITION_THRESHOLD
+
+	func duplicate_config() -> BridgeConfig:
+		var copy := BridgeConfig.new()
+		copy.world_seed = world_seed
+		copy.subarea_id = subarea_id
+		copy.sync_stage1_seed = sync_stage1_seed
+		copy.auto_sanitize_specs = auto_sanitize_specs
+		copy.detect_spec_mutation = detect_spec_mutation
+		copy.warn_on_implicit_context = warn_on_implicit_context
+		copy.strict_explicit_context = strict_explicit_context
+		copy.thread_safe = thread_safe
+		copy.weight_projection_mode = weight_projection_mode
+		copy.default_chunk_size_m = default_chunk_size_m
+		copy.default_subdivisions = default_subdivisions
+		copy.default_sample_step_m = default_sample_step_m
+		copy.default_line_steps = default_line_steps
+		copy.default_patch_points_per_axis = default_patch_points_per_axis
+		copy.transition_threshold = transition_threshold
+		return copy
+
+	func sanitize() -> void:
+		if subarea_id == StringName():
+			subarea_id = ElderwildStage1Stage2CoreBridge._default_subarea()
+		if not is_finite(default_chunk_size_m):
+			default_chunk_size_m = DEFAULT_CHUNK_SIZE_M
+		default_chunk_size_m = clampf(
+			default_chunk_size_m,
+			ElderwildStage1Stage2CoreBridge._min_chunk_size_m(),
+			ElderwildStage1Stage2CoreBridge._max_chunk_size_m()
+		)
+		default_subdivisions = clampi(
+			default_subdivisions,
+			ElderwildStage1Stage2CoreBridge._min_subdivisions(),
+			ElderwildStage1Stage2CoreBridge._max_subdivisions()
+		)
+		if not is_finite(default_sample_step_m):
+			default_sample_step_m = DEFAULT_SAMPLE_STEP_M
+		default_sample_step_m = clampf(default_sample_step_m, MIN_SAMPLE_STEP_M, MAX_SAMPLE_STEP_M)
+		default_line_steps = clampi(default_line_steps, MIN_LINE_STEPS, MAX_LINE_STEPS)
+		default_patch_points_per_axis = clampi(
+			default_patch_points_per_axis,
+			MIN_PATCH_AXIS_POINTS,
+			MAX_PATCH_AXIS_POINTS
+		)
+		if not is_finite(transition_threshold):
+			transition_threshold = DEFAULT_TRANSITION_THRESHOLD
+		transition_threshold = clampf(transition_threshold, 0.01, 0.90)
+		if weight_projection_mode < WeightProjectionMode.CLAMP_AND_NORMALIZE or weight_projection_mode > WeightProjectionMode.DOMINANT_SNAP_ON_DEGENERATE:
+			weight_projection_mode = WeightProjectionMode.CLAMP_AND_NORMALIZE
+
+	func compute_fingerprint() -> String:
+		return "cfg|s=%d|sub=%s|sync=%s|san=%s|det=%s|wpm=%d|cs=%.5f|sd=%d|st=%.5f|ls=%d|pp=%d|tt=%.5f" % [
+			world_seed,
+			String(subarea_id),
+			"1" if sync_stage1_seed else "0",
+			"1" if auto_sanitize_specs else "0",
+			"1" if detect_spec_mutation else "0",
+			weight_projection_mode,
+			default_chunk_size_m,
+			default_subdivisions,
+			default_sample_step_m,
+			default_line_steps,
+			default_patch_points_per_axis,
+			transition_threshold,
+		]
+
+
+class SpecFingerprint:
+	var stage1_hash: String = ""
+	var stage2_hash: String = ""
+	var nested_stage1_hash: String = ""
+	var combined_hash: String = ""
+	var revision: int = 0
+
+	func equals(other: SpecFingerprint) -> bool:
+		if other == null:
+			return false
+		return (
+			combined_hash == other.combined_hash
+			and stage1_hash == other.stage1_hash
+			and stage2_hash == other.stage2_hash
+			and nested_stage1_hash == other.nested_stage1_hash
+		)
+
+	func duplicate_fp() -> SpecFingerprint:
+		var out := SpecFingerprint.new()
+		out.stage1_hash = stage1_hash
+		out.stage2_hash = stage2_hash
+		out.nested_stage1_hash = nested_stage1_hash
+		out.combined_hash = combined_hash
+		out.revision = revision
+		return out
+
+
+class NormalizedWeights:
+	var grass: float = 1.0
+	var fertile_soil: float = 0.0
+	var exposed_stone: float = 0.0
+	var was_corrected: bool = false
+	var was_degenerate: bool = false
+	var raw_sum: float = 1.0
+
+	func to_vec3() -> Vector3:
+		return Vector3(grass, fertile_soil, exposed_stone)
+
+	func max_weight() -> float:
+		return maxf(grass, maxf(fertile_soil, exposed_stone))
+
+	func min_weight() -> float:
+		return minf(grass, minf(fertile_soil, exposed_stone))
+
+	func spread() -> float:
+		return max_weight() - min_weight()
+
+	func dominant_id() -> StringName:
+		if exposed_stone >= grass and exposed_stone >= fertile_soil:
+			return ElderwildStage1Stage2CoreBridge._dominant_stone_id()
+		if fertile_soil >= grass and fertile_soil >= exposed_stone:
+			return ElderwildStage1Stage2CoreBridge._dominant_soil_id()
+		return ElderwildStage1Stage2CoreBridge._dominant_grass_id()
+
+	func dominant_name() -> String:
+		var dom := dominant_id()
+		if dom == ElderwildStage1Stage2CoreBridge._dominant_stone_id():
+			return "exposed_stone"
+		if dom == ElderwildStage1Stage2CoreBridge._dominant_soil_id():
+			return "fertile_soil"
+		return "grass"
+
+	func is_transition_zone(threshold: float = DEFAULT_TRANSITION_THRESHOLD) -> bool:
+		var t := clampf(threshold if is_finite(threshold) else DEFAULT_TRANSITION_THRESHOLD, 0.01, 0.90)
+		var sorted_w: Array[float] = [grass, fertile_soil, exposed_stone]
+		sorted_w.sort()
+		var second_highest: float = sorted_w[1]
+		return second_highest >= t
+
+
+class BridgeTerrainSample:
+	var world_xz: Vector2 = Vector2.ZERO
+	var sample_step_m: float = DEFAULT_SAMPLE_STEP_M
+	var elevation: Variant = null
+	var primary: Variant = null
+	var weights: NormalizedWeights = null
+	var world_seed: int = DEFAULT_WORLD_SEED
+	var subarea_id: StringName = StringName(&"meadow")
+	var implicit_context_used: bool = false
+
+	func is_valid() -> bool:
+		return elevation != null and primary != null and weights != null and world_xz.is_finite()
+
+	func height_m() -> float:
+		var h := ElderwildStage1Stage2CoreBridge._read_obj_float(elevation, ["height", "height_m"], 0.0)
+		return h if is_finite(h) else 0.0
+
+	func world_position() -> Vector3:
+		var wp := ElderwildStage1Stage2CoreBridge._read_obj_vec3(
+			elevation,
+			["world_pos", "position"],
+			Vector3(world_xz.x, height_m(), world_xz.y)
+		)
+		if wp.is_finite():
+			return wp
+		return Vector3(world_xz.x, height_m(), world_xz.y)
+
+	func surface_normal() -> Vector3:
+		var n := ElderwildStage1Stage2CoreBridge._read_obj_vec3(
+			elevation,
+			["normal", "surface_normal"],
+			Vector3.UP
+		)
+		if not n.is_finite() or n.length_squared() < NORMAL_LEN_EPSILON:
+			return Vector3.UP
+		return n.normalized()
+
+	func slope_deg() -> float:
+		var s := ElderwildStage1Stage2CoreBridge._read_obj_float(
+			elevation,
+			["slope_degrees", "slope_deg"],
+			0.0
+		)
+		if not is_finite(s):
+			return 0.0
+		return clampf(s, 0.0, 90.0)
+
+	func curvature() -> float:
+		var c := ElderwildStage1Stage2CoreBridge._read_obj_float(
+			elevation,
+			["curvature"],
+			0.0
+		)
+		return c if is_finite(c) else 0.0
+
+	func grass_weight() -> float:
+		return weights.grass if weights != null else 1.0
+
+	func fertile_soil_weight() -> float:
+		return weights.fertile_soil if weights != null else 0.0
+
+	func exposed_stone_weight() -> float:
+		return weights.exposed_stone if weights != null else 0.0
+
+	func dominant_material_id() -> StringName:
+		return weights.dominant_id() if weights != null else ElderwildStage1Stage2CoreBridge._dominant_grass_id()
+
+	func dominant_material_name() -> String:
+		return weights.dominant_name() if weights != null else "grass"
+
+	func is_transition(threshold: float = DEFAULT_TRANSITION_THRESHOLD) -> bool:
+		if weights == null:
+			return false
+		return weights.is_transition_zone(threshold)
+
+	func blended_roughness(spec: Variant) -> float:
+		if primary != null and primary.has_method("blended_roughness"):
+			var r_val: Variant = primary.call("blended_roughness", spec)
+			if r_val is float or r_val is int:
+				var rf := float(r_val)
+				if is_finite(rf):
+					return rf
+		var w := weights if weights != null else NormalizedWeights.new()
+		var gr := ElderwildStage1Stage2CoreBridge._read_obj_float(spec, ["grass_roughness"], 0.85)
+		var sr := ElderwildStage1Stage2CoreBridge._read_obj_float(spec, ["soil_roughness"], 0.90)
+		var tr := ElderwildStage1Stage2CoreBridge._read_obj_float(spec, ["stone_roughness"], 0.80)
+		return w.grass * gr + w.fertile_soil * sr + w.exposed_stone * tr
+
+	func blended_albedo(spec: Variant) -> Color:
+		var w := weights if weights != null else NormalizedWeights.new()
+		var ga := ElderwildStage1Stage2CoreBridge._read_obj_color(
+			spec,
+			["grass_albedo"],
+			Color(0.26, 0.44, 0.21, 1.0)
+		)
+		var sa := ElderwildStage1Stage2CoreBridge._read_obj_color(
+			spec,
+			["soil_albedo"],
+			Color(0.34, 0.23, 0.14, 1.0)
+		)
+		var ta := ElderwildStage1Stage2CoreBridge._read_obj_color(
+			spec,
+			["stone_albedo"],
+			Color(0.48, 0.47, 0.45, 1.0)
+		)
+		return ga * w.grass + sa * w.fertile_soil + ta * w.exposed_stone
+
+
+class BridgeSampleStats:
+	var sample_count: int = 0
+	var min_height_m: float = 0.0
+	var max_height_m: float = 0.0
+	var mean_height_m: float = 0.0
+	var max_slope_deg: float = 0.0
+	var mean_slope_deg: float = 0.0
+	var mean_grass_weight: float = 0.0
+	var mean_fertile_soil_weight: float = 0.0
+	var mean_exposed_stone_weight: float = 0.0
+	var transition_fraction: float = 0.0
+	var grass_dominant_fraction: float = 0.0
+	var soil_dominant_fraction: float = 0.0
+	var stone_dominant_fraction: float = 0.0
+
+
+class BridgeStateSnapshot:
+	var version: String = BRIDGE_VERSION
+	var config: BridgeConfig = null
+	var stage1_spec: Variant = null
+	var stage2_spec: Variant = null
+	var fingerprint: SpecFingerprint = null
+	var captured_tick_usec: int = 0
+
+	func is_valid() -> bool:
+		return config != null and stage1_spec != null and stage2_spec != null
+
+
+class CoreBridgeContext:
+	var config: BridgeConfig = null
+	var stage1_spec: Variant = null
+	var stage2_spec: Variant = null
+	var field_bank: Variant = null
+	var fingerprint: SpecFingerprint = null
+	var diagnostics: DiagnosticLog = null
+	var mutation_count: int = 0
+	var bank_rebuild_count: int = 0
+	var implicit_fallback_count: int = 0
+	var _invalidation_listeners: Array[Callable] = []
+	var _mutex: Mutex = Mutex.new()
+
+	func _init(p_use_lock: bool = false) -> void:
+		diagnostics = DiagnosticLog.new(256, p_use_lock)
+		fingerprint = SpecFingerprint.new()
+
+	func _is_locked() -> bool:
+		return config != null and config.thread_safe
+
+	func lock_context() -> void:
+		if _is_locked() and _mutex != null:
+			_mutex.lock()
+
+	func unlock_context() -> void:
+		if _is_locked() and _mutex != null:
+			_mutex.unlock()
+
+	func register_invalidation_listener(cb: Callable) -> void:
+		if not cb.is_valid():
+			return
+		lock_context()
+		var found := false
+		for existing in _invalidation_listeners:
+			if existing == cb:
+				found = true
+				break
+		if not found:
+			_invalidation_listeners.append(cb)
+		unlock_context()
+
+	func unregister_invalidation_listener(cb: Callable) -> void:
+		lock_context()
+		for i in range(_invalidation_listeners.size() - 1, -1, -1):
+			if _invalidation_listeners[i] == cb:
+				_invalidation_listeners.remove_at(i)
+		unlock_context()
+
+	func _notify_invalidated(reason: String) -> void:
+		lock_context()
+		var listeners_copy := _invalidation_listeners.duplicate()
+		unlock_context()
+		for cb in listeners_copy:
+			if cb.is_valid():
+				cb.call(self, reason)
+
+	func force_invalidate(reason: String = "manual_invalidation") -> void:
+		lock_context()
+		if fingerprint != null:
+			fingerprint.combined_hash = ""
+		unlock_context()
+		rebuild_field_bank(reason)
+
+	func compute_current_fingerprint() -> SpecFingerprint:
+		lock_context()
+		var cfg := config if config != null else BridgeConfig.new()
+		var s1_hash := ElderwildStage1Stage2CoreBridge._fingerprint_stage1(stage1_spec, cfg.world_seed)
+		var s2_hash := ElderwildStage1Stage2CoreBridge._fingerprint_stage2(stage2_spec, cfg.world_seed, cfg.subarea_id)
+		var nested_s1_hash := ""
+		var nested_s1 := ElderwildStage1Stage2CoreBridge._get_nested_elevation_spec(stage2_spec)
+		if nested_s1 != null:
+			nested_s1_hash = ElderwildStage1Stage2CoreBridge._fingerprint_stage1(nested_s1, cfg.world_seed)
+		var fp := SpecFingerprint.new()
+		fp.stage1_hash = s1_hash
+		fp.stage2_hash = s2_hash
+		fp.nested_stage1_hash = nested_s1_hash
+		fp.combined_hash = "%s::%s::%s::%s" % [cfg.compute_fingerprint(), s1_hash, s2_hash, nested_s1_hash]
+		fp.revision = fingerprint.revision if fingerprint != null else 0
+		unlock_context()
+		return fp
+
+	func rebuild_field_bank(reason: String = "spec_sync") -> void:
+		lock_context()
+		if config == null:
+			config = BridgeConfig.new()
+		if diagnostics != null:
+			diagnostics._use_lock = config.thread_safe
+		if config.auto_sanitize_specs:
+			config.sanitize()
+
+		if stage2_spec == null:
+			stage2_spec = ElderwildStage1Stage2CoreBridge._create_stage2_spec(
+				config.world_seed,
+				config.subarea_id
+			)
+
+		if config.sync_stage1_seed:
+			ElderwildStage1Stage2CoreBridge._set_obj_int(stage2_spec, ["world_seed"], config.world_seed)
+
+		if stage1_spec == null:
+			stage1_spec = ElderwildStage1Stage2CoreBridge._ensure_nested_elevation_spec(stage2_spec, config.world_seed)
+		elif config.sync_stage1_seed:
+			ElderwildStage1Stage2CoreBridge._set_obj_int(stage1_spec, ["world_seed"], config.world_seed)
+
+		ElderwildStage1Stage2CoreBridge._set_obj_float(stage1_spec, ["default_chunk_size_m"], config.default_chunk_size_m)
+		ElderwildStage1Stage2CoreBridge._set_obj_int(stage1_spec, ["default_subdivisions"], config.default_subdivisions)
+
+		if config.auto_sanitize_specs:
+			ElderwildStage1Stage2CoreBridge._call_sanitize_if_present(stage1_spec)
+			ElderwildStage1Stage2CoreBridge._set_nested_elevation_spec(stage2_spec, stage1_spec)
+			ElderwildStage1Stage2CoreBridge._call_sanitize_if_present(stage2_spec)
+		else:
+			ElderwildStage1Stage2CoreBridge._set_nested_elevation_spec(stage2_spec, stage1_spec)
+
+		field_bank = ElderwildStage1Stage2CoreBridge._create_field_bank(stage2_spec)
+		var next_fp := compute_current_fingerprint()
+		next_fp.revision = (fingerprint.revision + 1) if fingerprint != null else 1
+		fingerprint = next_fp
+		bank_rebuild_count += 1
+		var rev := fingerprint.revision
+		unlock_context()
+
+		if diagnostics != null:
+			diagnostics.record(
+				BridgeCode.FINGERPRINT_MISMATCH_REBUILT,
+				"INFO",
+				"Rebuilt Stage2FieldBank (%s) rev=%d" % [reason, rev],
+				"context.rebuild"
+			)
+		_notify_invalidated(reason)
+
+	func ensure_synchronized() -> int:
+		lock_context()
+		if config == null:
+			config = BridgeConfig.new()
+		if diagnostics != null:
+			diagnostics._use_lock = config.thread_safe
+		if config.auto_sanitize_specs:
+			config.sanitize()
+
+		var needs_rebuild := false
+		var reason := "initial_sync"
+
+		if field_bank == null or stage2_spec == null or stage1_spec == null:
+			needs_rebuild = true
+			reason = "missing_bank_or_spec"
+		elif config.sync_stage1_seed:
+			var s2_seed := ElderwildStage1Stage2CoreBridge._read_obj_int(stage2_spec, ["world_seed"], config.world_seed)
+			var s1_seed := ElderwildStage1Stage2CoreBridge._read_obj_int(stage1_spec, ["world_seed"], config.world_seed)
+			if s2_seed != config.world_seed or s1_seed != config.world_seed:
+				needs_rebuild = true
+				reason = "seed_drift"
+		if not needs_rebuild:
+			var s2_sub := ElderwildStage1Stage2CoreBridge._read_obj_string_name(stage2_spec, ["subarea_id"], config.subarea_id)
+			var s1_cs := ElderwildStage1Stage2CoreBridge._read_obj_float(stage1_spec, ["default_chunk_size_m"], config.default_chunk_size_m)
+			var s1_sd := ElderwildStage1Stage2CoreBridge._read_obj_int(stage1_spec, ["default_subdivisions"], config.default_subdivisions)
+			if s2_sub != config.subarea_id:
+				needs_rebuild = true
+				reason = "subarea_drift"
+			elif absf(s1_cs - config.default_chunk_size_m) > FLOAT_COMPARE_EPSILON or s1_sd != config.default_subdivisions:
+				needs_rebuild = true
+				reason = "chunk_metric_drift"
+			elif config.detect_spec_mutation:
+				var candidate_fp := compute_current_fingerprint()
+				if not candidate_fp.equals(fingerprint):
+					needs_rebuild = true
+					reason = "external_spec_mutation"
+					mutation_count += 1
+
+		unlock_context()
+
+		if needs_rebuild:
+			rebuild_field_bank(reason)
+			return BridgeCode.FINGERPRINT_MISMATCH_REBUILT
+
+		return BridgeCode.OK
+
+
+static func _default_subarea() -> StringName:
+	if _has_ext_const("SUBAREA_MEADOW"):
+		var v: Variant = ElderwildStage2PrimaryMaterials.SUBAREA_MEADOW
+		if v is StringName:
+			return v
+		if v is String:
+			return StringName(v)
+	return StringName(&"meadow")
+
+
+static func _dominant_grass_id() -> StringName:
+	if _has_ext_const("DOMINANT_GRASS"):
+		var v: Variant = ElderwildStage2PrimaryMaterials.DOMINANT_GRASS
+		if v is StringName:
+			return v
+		if v is String:
+			return StringName(v)
+	return StringName(&"grass")
+
+
+static func _dominant_soil_id() -> StringName:
+	if _has_ext_const("DOMINANT_FERTILE_SOIL"):
+		var v: Variant = ElderwildStage2PrimaryMaterials.DOMINANT_FERTILE_SOIL
+		if v is StringName:
+			return v
+		if v is String:
+			return StringName(v)
+	return StringName(&"fertile_soil")
+
+
+static func _dominant_stone_id() -> StringName:
+	if _has_ext_const("DOMINANT_EXPOSED_STONE"):
+		var v: Variant = ElderwildStage2PrimaryMaterials.DOMINANT_EXPOSED_STONE
+		if v is StringName:
+			return v
+		if v is String:
+			return StringName(v)
+	return StringName(&"exposed_stone")
+
+
+static func _min_chunk_size_m() -> float:
+	if _has_ext_const("MIN_CHUNK_SIZE_M"):
+		var v: Variant = ElderwildStage2PrimaryMaterials.MIN_CHUNK_SIZE_M
+		if v is float or v is int:
+			var f := float(v)
+			if is_finite(f) and f > 0.0:
+				return f
+	return 4.0
+
+
+static func _max_chunk_size_m() -> float:
+	if _has_ext_const("MAX_CHUNK_SIZE_M"):
+		var v: Variant = ElderwildStage2PrimaryMaterials.MAX_CHUNK_SIZE_M
+		if v is float or v is int:
+			var f := float(v)
+			if is_finite(f) and f > 0.0:
+				return f
+	return 1024.0
+
+
+static func _min_subdivisions() -> int:
+	if _has_ext_const("MIN_SUBDIVISIONS"):
+		var v: Variant = ElderwildStage2PrimaryMaterials.MIN_SUBDIVISIONS
+		if v is int:
+			return maxi(int(v), 1)
+	return 1
+
+
+static func _max_subdivisions() -> int:
+	if _has_ext_const("MAX_SUBDIVISIONS"):
+		var v: Variant = ElderwildStage2PrimaryMaterials.MAX_SUBDIVISIONS
+		if v is int:
+			return maxi(int(v), 1)
+	return 256
+
+
+static func _has_ext_const(prop_name: String) -> bool:
+	return _has_prop(ElderwildStage2PrimaryMaterials, prop_name)
+
+
+static func _has_prop(obj: Variant, prop_name: String) -> bool:
+	if obj == null or prop_name.is_empty():
+		return false
+	if obj is Object:
+		var o: Object = obj
+		for p in o.get_property_list():
+			if str(p.get("name", "")) == prop_name:
+				return true
+	return false
+
+
+static func _read_obj_float(obj: Variant, candidates: Array[String], fallback: float) -> float:
+	if obj == null:
+		return fallback
+	for key in candidates:
+		if _has_prop(obj, key):
+			var v: Variant = obj.get(key)
+			if v is float or v is int:
+				var f := float(v)
+				if is_finite(f):
+					return f
+	return fallback
+
+
+static func _read_obj_int(obj: Variant, candidates: Array[String], fallback: int) -> int:
+	if obj == null:
+		return fallback
+	for key in candidates:
+		if _has_prop(obj, key):
+			var v: Variant = obj.get(key)
+			if v is int:
+				return int(v)
+			if v is float and is_finite(float(v)):
+				return int(v)
+	return fallback
+
+
+static func _read_obj_string_name(obj: Variant, candidates: Array[String], fallback: StringName) -> StringName:
+	if obj == null:
+		return fallback
+	for key in candidates:
+		if _has_prop(obj, key):
+			var v: Variant = obj.get(key)
+			if v is StringName and StringName(v) != StringName():
+				return StringName(v)
+			if v is String and not String(v).is_empty():
+				return StringName(String(v))
+	return fallback
+
+
+static func _read_obj_vec3(obj: Variant, candidates: Array[String], fallback: Vector3) -> Vector3:
+	if obj == null:
+		return fallback
+	for key in candidates:
+		if _has_prop(obj, key):
+			var v: Variant = obj.get(key)
+			if v is Vector3 and (v as Vector3).is_finite():
+				return v as Vector3
+	return fallback
+
+
+static func _read_obj_color(obj: Variant, candidates: Array[String], fallback: Color) -> Color:
+	if obj == null:
+		return fallback
+	for key in candidates:
+		if _has_prop(obj, key):
+			var v: Variant = obj.get(key)
+			if v is Color:
+				var c: Color = v as Color
+				return Color(
+					_safe_color_channel(c, 0, fallback.r),
+					_safe_color_channel(c, 1, fallback.g),
+					_safe_color_channel(c, 2, fallback.b),
+					_safe_color_channel(c, 3, fallback.a)
+				)
+	return fallback
+
+
+static func _set_obj_int(obj: Variant, candidates: Array[String], val: int) -> void:
+	if obj == null:
+		return
+	for key in candidates:
+		if _has_prop(obj, key):
+			obj.set(key, val)
+			return
+
+
+static func _set_obj_float(obj: Variant, candidates: Array[String], val: float) -> void:
+	if obj == null or not is_finite(val):
+		return
+	for key in candidates:
+		if _has_prop(obj, key):
+			obj.set(key, val)
+			return
+
+
+static func _call_sanitize_if_present(obj: Variant) -> void:
+	if obj != null and obj.has_method("sanitize"):
+		obj.call("sanitize")
+
+
+static func _duplicate_spec_safe(spec: Variant) -> Variant:
+	if spec == null:
+		return null
+	if spec.has_method("duplicate_spec"):
+		return spec.call("duplicate_spec")
+	if spec.has_method("duplicate"):
+		return spec.call("duplicate")
+	return spec
+
+
+static func _get_nested_elevation_spec(stage2_spec: Variant) -> Variant:
+	if stage2_spec == null:
+		return null
+	if _has_prop(stage2_spec, "elevation_spec"):
+		return stage2_spec.get("elevation_spec")
+	return null
+
+
+static func _set_nested_elevation_spec(stage2_spec: Variant, s1: Variant) -> void:
+	if stage2_spec != null and _has_prop(stage2_spec, "elevation_spec"):
+		stage2_spec.set("elevation_spec", s1)
+
+
+static func _ensure_nested_elevation_spec(stage2_spec: Variant, seed_val: int) -> Variant:
+	var nested := _get_nested_elevation_spec(stage2_spec)
+	if nested != null:
+		return nested
+	if stage2_spec != null and stage2_spec.has_method("ensure_elevation_spec"):
+		var ensured: Variant = stage2_spec.call("ensure_elevation_spec")
+		if ensured != null:
+			return ensured
+	return _create_default_elevation_spec(seed_val)
+
+
+static func _create_default_elevation_spec(seed_val: int) -> Variant:
+	if ElderwildStage2PrimaryMaterials.has_method("create_default_elevation_spec"):
+		return ElderwildStage2PrimaryMaterials.call("create_default_elevation_spec", seed_val)
+	if _has_prop(ElderwildStage2PrimaryMaterials, "ElevationProfileSpec"):
+		var s1: Variant = ElderwildStage2PrimaryMaterials.ElevationProfileSpec.new()
+		_set_obj_int(s1, ["world_seed"], seed_val)
+		return s1
+	return {"world_seed": seed_val}
+
+
+static func _create_stage2_spec(seed_val: int, subarea: StringName) -> Variant:
+	if ElderwildStage2PrimaryMaterials.has_method("create_elderwild_stage2_spec"):
+		return ElderwildStage2PrimaryMaterials.call("create_elderwild_stage2_spec", seed_val, subarea)
+	if _has_prop(ElderwildStage2PrimaryMaterials, "Stage2MaterialSpec"):
+		var s2: Variant = ElderwildStage2PrimaryMaterials.Stage2MaterialSpec.new()
+		_set_obj_int(s2, ["world_seed"], seed_val)
+		_set_obj_string_name(s2, ["subarea_id"], subarea)
+		return s2
+	return {"world_seed": seed_val, "subarea_id": subarea}
+
+
+static func _set_obj_string_name(obj: Variant, candidates: Array[String], val: StringName) -> void:
+	if obj == null:
+		return
+	for key in candidates:
+		if _has_prop(obj, key):
+			obj.set(key, val)
+			return
+
+
+static func _create_field_bank(stage2_spec: Variant) -> Variant:
+	if _has_prop(ElderwildStage2PrimaryMaterials, "Stage2FieldBank"):
+		return ElderwildStage2PrimaryMaterials.Stage2FieldBank.new(stage2_spec)
+	return {"stage2_spec": stage2_spec}
+
+
+static func _safe_color_channel(c: Color, channel_idx: int, fallback: float) -> float:
+	var v := fallback
+	if channel_idx == 0:
+		v = c.r
+	elif channel_idx == 1:
+		v = c.g
+	elif channel_idx == 2:
+		v = c.b
+	else:
+		v = c.a
+	return v if is_finite(v) else fallback
+
+
+static func _extra_props_signature(obj: Variant) -> String:
+	if obj == null:
+		return ""
+	var parts: PackedStringArray = PackedStringArray()
+	for prop_name in EXTRA_SPEC_CANDIDATE_PROPS:
+		if _has_prop(obj, prop_name):
+			var v: Variant = obj.get(prop_name)
+			if v is float or v is int:
+				var f := float(v)
+				parts.append("%s=%.5f" % [prop_name, f if is_finite(f) else 0.0])
+			elif v is bool:
+				parts.append("%s=%s" % [prop_name, "1" if bool(v) else "0"])
+			elif v is String or v is StringName:
+				parts.append("%s=%s" % [prop_name, str(v)])
+			elif v is Vector2:
+				var vec2: Vector2 = v as Vector2
+				parts.append("%s=%.4f,%.4f" % [
+					prop_name,
+					vec2.x if is_finite(vec2.x) else 0.0,
+					vec2.y if is_finite(vec2.y) else 0.0,
+				])
+			elif v is Vector3:
+				var vec3: Vector3 = v as Vector3
+				parts.append("%s=%.4f,%.4f,%.4f" % [
+					prop_name,
+					vec3.x if is_finite(vec3.x) else 0.0,
+					vec3.y if is_finite(vec3.y) else 0.0,
+					vec3.z if is_finite(vec3.z) else 0.0,
+				])
+			elif v is Color:
+				var col: Color = v as Color
+				parts.append("%s=%.4f,%.4f,%.4f,%.4f" % [
+					prop_name,
+					_safe_color_channel(col, 0, 0.0),
+					_safe_color_channel(col, 1, 0.0),
+					_safe_color_channel(col, 2, 0.0),
+					_safe_color_channel(col, 3, 1.0),
+				])
+	return ";".join(parts)
+
+
+static func _fingerprint_stage1(s1: Variant, fallback_seed: int) -> String:
+	if s1 == null:
+		return "s1:null:seed=%d" % fallback_seed
+	var base := "s1|seed=%d|cs=%.5f|sd=%d|bh=%.5f|hs=%.5f|rs=%.5f|rf=%.5f|ro=%d|mf=%.5f|mo=%d|sc=%.5f|sl=%.5f|cl=%.5f|ch=%.5f" % [
+		_read_obj_int(s1, ["world_seed"], fallback_seed),
+		_read_obj_float(s1, ["default_chunk_size_m"], 32.0),
+		_read_obj_int(s1, ["default_subdivisions"], 32),
+		_read_obj_float(s1, ["base_height_m"], 0.0),
+		_read_obj_float(s1, ["hill_amplitude_m"], 0.0),
+		_read_obj_float(s1, ["ridge_amplitude_m"], 0.0),
+		_read_obj_float(s1, ["ridge_frequency"], 0.0),
+		_read_obj_int(s1, ["ridge_octaves"], 1),
+		_read_obj_float(s1, ["macro_frequency"], 0.0),
+		_read_obj_int(s1, ["macro_octaves"], 1),
+		_read_obj_float(s1, ["slope_cliff_deg"], 45.0),
+		_read_obj_float(s1, ["slope_steep_deg"], 25.0),
+		_read_obj_float(s1, ["curvature_low"], -0.2),
+		_read_obj_float(s1, ["curvature_high"], 0.2),
+	]
+	var extra := _extra_props_signature(s1)
+	return "%s|ex=%s" % [base, extra] if not extra.is_empty() else base
+
+
+static func _fingerprint_stage2(s2: Variant, fallback_seed: int, fallback_subarea: StringName) -> String:
+	if s2 == null:
+		return "s2:null:seed=%d:sub=%s" % [fallback_seed, String(fallback_subarea)]
+	var ga := _read_obj_color(s2, ["grass_albedo"], Color(0.26, 0.44, 0.21, 1.0))
+	var sa := _read_obj_color(s2, ["soil_albedo"], Color(0.34, 0.23, 0.14, 1.0))
+	var ra := _read_obj_color(s2, ["stone_albedo"], Color(0.48, 0.47, 0.45, 1.0))
+	var base := "s2|seed=%d|sub=%s|gb=%.5f|gs=%.5f|gm=%.5f|sb=%.5f|ss=%.5f|sm=%.5f|rb=%.5f|rs=%.5f|rm=%.5f|nf=%.5f|no=%d|gr=%.5f|sr=%.5f|rr=%.5f|ga=%.4f,%.4f,%.4f|sa=%.4f,%.4f,%.4f|ra=%.4f,%.4f,%.4f" % [
+		_read_obj_int(s2, ["world_seed"], fallback_seed),
+		String(_read_obj_string_name(s2, ["subarea_id"], fallback_subarea)),
+		_read_obj_float(s2, ["grass_base_weight"], 0.7),
+		_read_obj_float(s2, ["grass_slope_sensitivity"], 0.5),
+		_read_obj_float(s2, ["grass_moisture_sensitivity"], 0.5),
+		_read_obj_float(s2, ["soil_base_weight"], 0.2),
+		_read_obj_float(s2, ["soil_slope_sensitivity"], 0.5),
+		_read_obj_float(s2, ["soil_moisture_sensitivity"], 0.5),
+		_read_obj_float(s2, ["stone_base_weight"], 0.1),
+		_read_obj_float(s2, ["stone_slope_sensitivity"], 0.5),
+		_read_obj_float(s2, ["stone_moisture_sensitivity"], 0.5),
+		_read_obj_float(s2, ["patch_noise_frequency"], 0.05),
+		_read_obj_int(s2, ["patch_noise_octaves"], 1),
+		_read_obj_float(s2, ["grass_roughness"], 0.85),
+		_read_obj_float(s2, ["soil_roughness"], 0.90),
+		_read_obj_float(s2, ["stone_roughness"], 0.80),
+		ga.r, ga.g, ga.b,
+		sa.r, sa.g, sa.b,
+		ra.r, ra.g, ra.b,
+	]
+	var extra := _extra_props_signature(s2)
+	return "%s|ex=%s" % [base, extra] if not extra.is_empty() else base
+
+
+static func _resolve_context_for_query(
+	ctx: CoreBridgeContext,
+	caller_tag: String
+) -> Array:
+	if ctx != null:
+		ctx.ensure_synchronized()
+		return [ctx, false]
+	var created := create_core_context()
+	created.implicit_fallback_count += 1
+	if created.config != null and created.config.warn_on_implicit_context and created.diagnostics != null:
+		created.diagnostics.record(
+			BridgeCode.IMPLICIT_CONTEXT_CREATED,
+			"WARN",
+			"No CoreBridgeContext supplied to '%s'; created temporary context (pass a shared context in loops)." % caller_tag,
+			caller_tag
+		)
+	return [created, true]
+
+
+static func create_core_context(
+	world_seed: int = DEFAULT_WORLD_SEED,
+	subarea: StringName = StringName(&"meadow"),
+	custom_stage1_spec: Variant = null,
+	custom_stage2_spec: Variant = null,
+	config: BridgeConfig = null
+) -> CoreBridgeContext:
+	var cfg := config.duplicate_config() if config != null else BridgeConfig.new()
+	cfg.world_seed = world_seed
+	cfg.subarea_id = subarea if subarea != StringName() else _default_subarea()
+	if cfg.auto_sanitize_specs:
+		cfg.sanitize()
+
+	var s2: Variant
+	if custom_stage2_spec != null:
+		s2 = _duplicate_spec_safe(custom_stage2_spec)
+		_set_obj_int(s2, ["world_seed"], cfg.world_seed)
+		_set_obj_string_name(s2, ["subarea_id"], cfg.subarea_id)
+	else:
+		s2 = _create_stage2_spec(cfg.world_seed, cfg.subarea_id)
+
+	var s1: Variant
+	if custom_stage1_spec != null:
+		s1 = _duplicate_spec_safe(custom_stage1_spec)
+	else:
+		var nested := _get_nested_elevation_spec(s2)
+		if nested != null:
+			s1 = _duplicate_spec_safe(nested)
+		else:
+			s1 = _create_default_elevation_spec(cfg.world_seed)
+
+	if cfg.sync_stage1_seed:
+		_set_obj_int(s1, ["world_seed"], cfg.world_seed)
+
+	_set_obj_float(s1, ["default_chunk_size_m"], cfg.default_chunk_size_m)
+	_set_obj_int(s1, ["default_subdivisions"], cfg.default_subdivisions)
+
+	if cfg.auto_sanitize_specs:
+		_call_sanitize_if_present(s1)
+		_set_nested_elevation_spec(s2, s1)
+		_call_sanitize_if_present(s2)
+	else:
+		_set_nested_elevation_spec(s2, s1)
+
+	var ctx := CoreBridgeContext.new(cfg.thread_safe)
+	ctx.config = cfg
+	ctx.stage1_spec = s1
+	ctx.stage2_spec = s2
+	ctx.rebuild_field_bank("create_core_context")
+	return ctx
+
+
+static func bind_stage1_into_stage2(
+	stage1_spec: Variant,
+	stage2_spec: Variant = null,
+	sync_seed: bool = true,
+	sanitize_specs: bool = true
+) -> Variant:
+	var s2 := _duplicate_spec_safe(stage2_spec) if stage2_spec != null else _create_stage2_spec(DEFAULT_WORLD_SEED, _default_subarea())
+	var seed_val := _read_obj_int(s2, ["world_seed"], DEFAULT_WORLD_SEED)
+	var s1 := _duplicate_spec_safe(stage1_spec) if stage1_spec != null else _create_default_elevation_spec(seed_val)
+	if sync_seed:
+		_set_obj_int(s1, ["world_seed"], seed_val)
+	if sanitize_specs:
+		_call_sanitize_if_present(s1)
+	_set_nested_elevation_spec(s2, s1)
+	if sanitize_specs:
+		_call_sanitize_if_present(s2)
+	return s2
+
+
+static func extract_stage1_spec(
+	stage2_spec: Variant,
+	sanitize_copy: bool = true
+) -> Variant:
+	if stage2_spec == null:
+		return _create_default_elevation_spec(DEFAULT_WORLD_SEED)
+	var seed_val := _read_obj_int(stage2_spec, ["world_seed"], DEFAULT_WORLD_SEED)
+	var copy := _duplicate_spec_safe(_ensure_nested_elevation_spec(stage2_spec, seed_val))
+	if sanitize_copy:
+		_call_sanitize_if_present(copy)
+	return copy
+
+
+static func switch_subarea(
+	ctx: CoreBridgeContext,
+	target_subarea: StringName,
+	preserve_elevation_spec: bool = true
+) -> int:
+	if ctx == null:
+		return BridgeCode.CONTEXT_NULL
+	ctx.ensure_synchronized()
+
+	ctx.lock_context()
+	var resolved_subarea := target_subarea if target_subarea != StringName() else _default_subarea()
+	var seed_val := ctx.config.world_seed
+	var prev_s1 := _duplicate_spec_safe(ctx.stage1_spec) if (preserve_elevation_spec and ctx.stage1_spec != null) else null
+	var next_s2 := _create_stage2_spec(seed_val, resolved_subarea)
+
+	if prev_s1 != null:
+		if ctx.config.sync_stage1_seed:
+			_set_obj_int(prev_s1, ["world_seed"], seed_val)
+		_set_obj_float(prev_s1, ["default_chunk_size_m"], ctx.config.default_chunk_size_m)
+		_set_obj_int(prev_s1, ["default_subdivisions"], ctx.config.default_subdivisions)
+		if ctx.config.auto_sanitize_specs:
+			_call_sanitize_if_present(prev_s1)
+		_set_nested_elevation_spec(next_s2, prev_s1)
+		if ctx.config.auto_sanitize_specs:
+			_call_sanitize_if_present(next_s2)
+
+	ctx.config.subarea_id = resolved_subarea
+	ctx.stage2_spec = next_s2
+	ctx.stage1_spec = _ensure_nested_elevation_spec(next_s2, seed_val)
+	var diag := ctx.diagnostics
+	ctx.unlock_context()
+
+	ctx.rebuild_field_bank("switch_subarea:%s" % String(resolved_subarea))
+	if diag != null:
+		diag.record(
+			BridgeCode.SUBAREA_SWITCHED,
+			"INFO",
+			"Switched active subarea to '%s' (preserve_elevation=%s)" % [
+				String(resolved_subarea),
+				"true" if preserve_elevation_spec else "false",
+			],
+			"bridge.subarea"
+		)
+	return BridgeCode.SUBAREA_SWITCHED
+
+
+static func set_world_seed(ctx: CoreBridgeContext, new_seed: int) -> int:
+	if ctx == null:
+		return BridgeCode.CONTEXT_NULL
+	ctx.ensure_synchronized()
+	ctx.lock_context()
+	ctx.config.world_seed = new_seed
+	_set_obj_int(ctx.stage2_spec, ["world_seed"], new_seed)
+	if ctx.config.sync_stage1_seed and ctx.stage1_spec != null:
+		_set_obj_int(ctx.stage1_spec, ["world_seed"], new_seed)
+	var diag := ctx.diagnostics
+	ctx.unlock_context()
+
+	ctx.rebuild_field_bank("set_world_seed:%d" % new_seed)
+	if diag != null:
+		diag.record(
+			BridgeCode.SEED_SYNCHRONIZED,
+			"INFO",
+			"Updated world_seed to %d across linked stages." % new_seed,
+			"bridge.seed"
+		)
+	return BridgeCode.SEED_SYNCHRONIZED
+
+
+static func set_chunk_metrics(
+	ctx: CoreBridgeContext,
+	chunk_size_m: float,
+	subdivisions: int
+) -> int:
+	if ctx == null:
+		return BridgeCode.CONTEXT_NULL
+	if not is_finite(chunk_size_m):
+		if ctx.diagnostics != null:
+			ctx.diagnostics.record(
+				BridgeCode.INVALID_NUMERIC_INPUT,
+				"ERROR",
+				"Non-finite chunk_size_m rejected in set_chunk_metrics.",
+				"bridge.metrics"
+			)
+		return BridgeCode.INVALID_NUMERIC_INPUT
+
+	ctx.ensure_synchronized()
+	ctx.lock_context()
+	var safe_size := clampf(chunk_size_m, _min_chunk_size_m(), _max_chunk_size_m())
+	var safe_segs := clampi(subdivisions, _min_subdivisions(), _max_subdivisions())
+	ctx.config.default_chunk_size_m = safe_size
+	ctx.config.default_subdivisions = safe_segs
+	_set_obj_float(ctx.stage1_spec, ["default_chunk_size_m"], safe_size)
+	_set_obj_int(ctx.stage1_spec, ["default_subdivisions"], safe_segs)
+	var diag := ctx.diagnostics
+	ctx.unlock_context()
+
+	ctx.rebuild_field_bank("set_chunk_metrics:%.3f/%d" % [safe_size, safe_segs])
+	if diag != null:
+		diag.record(
+			BridgeCode.CHUNK_METRICS_UPDATED,
+			"INFO",
+			"Set chunk_size_m=%.3f and subdivisions=%d." % [safe_size, safe_segs],
+			"bridge.metrics"
+		)
+	return BridgeCode.CHUNK_METRICS_UPDATED
+
+
+static func capture_snapshot(ctx: CoreBridgeContext) -> BridgeStateSnapshot:
+	var snap := BridgeStateSnapshot.new()
+	if ctx == null:
+		return snap
+	ctx.ensure_synchronized()
+	ctx.lock_context()
+	snap.version = BRIDGE_VERSION
+	snap.config = ctx.config.duplicate_config()
+	snap.stage1_spec = _duplicate_spec_safe(ctx.stage1_spec)
+	snap.stage2_spec = _duplicate_spec_safe(ctx.stage2_spec)
+	_set_nested_elevation_spec(snap.stage2_spec, snap.stage1_spec)
+	snap.fingerprint = ctx.fingerprint.duplicate_fp() if ctx.fingerprint != null else SpecFingerprint.new()
+	snap.captured_tick_usec = Time.get_ticks_usec()
+	ctx.unlock_context()
+	return snap
+
+
+static func restore_snapshot(ctx: CoreBridgeContext, snapshot: BridgeStateSnapshot) -> int:
+	if ctx == null:
+		return BridgeCode.CONTEXT_NULL
+	if snapshot == null or not snapshot.is_valid():
+		if ctx.diagnostics != null:
+			ctx.diagnostics.record(
+				BridgeCode.SNAPSHOT_INVALID,
+				"ERROR",
+				"Cannot restore invalid or null BridgeStateSnapshot.",
+				"bridge.snapshot"
+			)
+		return BridgeCode.SNAPSHOT_INVALID
+
+	ctx.lock_context()
+	ctx.config = snapshot.config.duplicate_config()
+	ctx.stage1_spec = _duplicate_spec_safe(snapshot.stage1_spec)
+	ctx.stage2_spec = _duplicate_spec_safe(snapshot.stage2_spec)
+	_set_nested_elevation_spec(ctx.stage2_spec, ctx.stage1_spec)
+	var diag := ctx.diagnostics
+	var tick := snapshot.captured_tick_usec
+	ctx.unlock_context()
+
+	ctx.rebuild_field_bank("restore_snapshot")
+	if diag != null:
+		diag.record(
+			BridgeCode.SNAPSHOT_RESTORED,
+			"INFO",
+			"Restored snapshot captured at tick=%d." % tick,
+			"bridge.snapshot"
+		)
+	return BridgeCode.SNAPSHOT_RESTORED
+
+
+static func project_weights_to_simplex(
+	raw_grass: float,
+	raw_soil: float,
+	raw_stone: float,
+	mode: int = WeightProjectionMode.CLAMP_AND_NORMALIZE,
+	log: DiagnosticLog = null
+) -> NormalizedWeights:
+	var out := NormalizedWeights.new()
+	var g_ok := is_finite(raw_grass)
+	var s_ok := is_finite(raw_soil)
+	var r_ok := is_finite(raw_stone)
+
+	if not (g_ok and s_ok and r_ok):
+		out.was_corrected = true
+		out.was_degenerate = true
+		out.raw_sum = 0.0
+		if log != null:
+			log.record(
+				BridgeCode.WEIGHT_DEGENERATE_FALLBACK,
+				"WARN",
+				"Non-finite primary weight detected; falling back to grass=1.0.",
+				"weights.project"
+			)
+		return out
+
+	var g := maxf(raw_grass, 0.0)
+	var s := maxf(raw_soil, 0.0)
+	var r := maxf(raw_stone, 0.0)
+	var sum := g + s + r
+	out.raw_sum = sum
+
+	if sum <= WEIGHT_SUM_EPSILON:
+		out.was_corrected = true
+		out.was_degenerate = true
+		out.grass = 1.0
+		out.fertile_soil = 0.0
+		out.exposed_stone = 0.0
+		if log != null:
+			log.record(
+				BridgeCode.WEIGHT_DEGENERATE_FALLBACK,
+				"WARN",
+				"Zero or near-zero weight sum (%.8f); applied deterministic fallback." % sum,
+				"weights.project"
+			)
+		return out
+
+	var inv_sum := 1.0 / sum
+	var ng := g * inv_sum
+	var ns := s * inv_sum
+	var nr := r * inv_sum
+
+	if mode == WeightProjectionMode.STRICT_SIMPLEX:
+		var rem := 1.0 - (ng + ns + nr)
+		if ng >= ns and ng >= nr:
+			ng += rem
+		elif ns >= ng and ns >= nr:
+			ns += rem
+		else:
+			nr += rem
+
+	var drift := absf(sum - 1.0) + absf(g - raw_grass) + absf(s - raw_soil) + absf(r - raw_stone)
+	if drift > WEIGHT_SUM_EPSILON:
+		out.was_corrected = true
+		if log != null:
+			log.record(
+				BridgeCode.WEIGHT_DRIFT_CORRECTED,
+				"INFO",
+				"Normalized weights (%.4f, %.4f, %.4f) [sum=%.4f] -> (%.4f, %.4f, %.4f)." % [
+					raw_grass,
+					raw_soil,
+					raw_stone,
+					sum,
+					ng,
+					ns,
+					nr,
+				],
+				"weights.project"
+			)
+
+	out.grass = ng
+	out.fertile_soil = ns
+	out.exposed_stone = nr
+	return out
+
+
+static func normalize_primary_sample_weights(
+	primary: Variant,
+	mode: int = WeightProjectionMode.CLAMP_AND_NORMALIZE,
+	log: DiagnosticLog = null
+) -> NormalizedWeights:
+	if primary == null:
+		return project_weights_to_simplex(1.0, 0.0, 0.0, mode, log)
+	var gw := _read_obj_float(primary, ["grass_weight", "grass"], 1.0)
+	var sw := _read_obj_float(primary, ["fertile_soil_weight", "fertile_soil", "soil_weight"], 0.0)
+	var rw := _read_obj_float(primary, ["exposed_stone_weight", "exposed_stone", "stone_weight"], 0.0)
+	var nw := project_weights_to_simplex(gw, sw, rw, mode, log)
+	_set_obj_float(primary, ["grass_weight", "grass"], nw.grass)
+	_set_obj_float(primary, ["fertile_soil_weight", "fertile_soil", "soil_weight"], nw.fertile_soil)
+	_set_obj_float(primary, ["exposed_stone_weight", "exposed_stone", "stone_weight"], nw.exposed_stone)
+	return nw
+
+
+static func sanitize_step_meters(step_m: float, fallback_m: float = DEFAULT_SAMPLE_STEP_M) -> float:
+	if not is_finite(step_m):
+		return clampf(fallback_m if is_finite(fallback_m) else DEFAULT_SAMPLE_STEP_M, MIN_SAMPLE_STEP_M, MAX_SAMPLE_STEP_M)
+	return clampf(step_m, MIN_SAMPLE_STEP_M, MAX_SAMPLE_STEP_M)
+
+
+static func _fallback_chunk_coord(world_pos: Vector3, chunk_size_m: float) -> Vector2i:
+	var cs := maxf(chunk_size_m, FLOAT_COMPARE_EPSILON)
+	return Vector2i(int(floor(world_pos.x / cs)), int(floor(world_pos.z / cs)))
+
+
+static func world_to_chunk_coord(world_pos: Vector3, ctx: CoreBridgeContext = null) -> Vector2i:
+	var resolved := _resolve_context_for_query(ctx, "world_to_chunk_coord")
+	var active_ctx: CoreBridgeContext = resolved[0]
+	var safe_pos := world_pos if world_pos.is_finite() else Vector3.ZERO
+	active_ctx.lock_context()
+	var cs := active_ctx.config.default_chunk_size_m
+	active_ctx.unlock_context()
+	if ElderwildStage2PrimaryMaterials.has_method("world_to_chunk_coord"):
+		var res: Variant = ElderwildStage2PrimaryMaterials.call("world_to_chunk_coord", safe_pos, cs)
+		if res is Vector2i:
+			return res
+	return _fallback_chunk_coord(safe_pos, cs)
+
+
+static func chunk_origin_xz(chunk_coord: Vector2i, ctx: CoreBridgeContext = null) -> Vector2:
+	var resolved := _resolve_context_for_query(ctx, "chunk_origin_xz")
+	var active_ctx: CoreBridgeContext = resolved[0]
+	active_ctx.lock_context()
+	var cs := active_ctx.config.default_chunk_size_m
+	active_ctx.unlock_context()
+	if ElderwildStage2PrimaryMaterials.has_method("chunk_origin_xz"):
+		var res: Variant = ElderwildStage2PrimaryMaterials.call("chunk_origin_xz", chunk_coord, cs)
+		if res is Vector2:
+			return res
+	return Vector2(float(chunk_coord.x) * cs, float(chunk_coord.y) * cs)
+
+
+static func chunk_center_xz(chunk_coord: Vector2i, ctx: CoreBridgeContext = null) -> Vector2:
+	var resolved := _resolve_context_for_query(ctx, "chunk_center_xz")
+	var active_ctx: CoreBridgeContext = resolved[0]
+	var origin := chunk_origin_xz(chunk_coord, active_ctx)
+	active_ctx.lock_context()
+	var half := active_ctx.config.default_chunk_size_m * 0.5
+	active_ctx.unlock_context()
+	return Vector2(origin.x + half, origin.y + half)
+
+
+static func _sample_primary_safe(
+	x: float,
+	z: float,
+	step: float,
+	s2: Variant,
+	bank: Variant
+) -> Variant:
+	if ElderwildStage2PrimaryMaterials.has_method("sample_primary_point"):
+		var res: Variant = ElderwildStage2PrimaryMaterials.call("sample_primary_point", x, z, step, s2, bank)
+		if res != null:
+			return res
+	var elev := _sample_elevation_safe(x, z, step, _get_nested_elevation_spec(s2), bank)
+	return {
+		"elevation": elev,
+		"grass_weight": 1.0,
+		"fertile_soil_weight": 0.0,
+		"exposed_stone_weight": 0.0,
+	}
+
+
+static func _sample_elevation_safe(
+	x: float,
+	z: float,
+	step: float,
+	s1: Variant,
+	bank: Variant
+) -> Variant:
+	if ElderwildStage2PrimaryMaterials.has_method("sample_elevation_point"):
+		var res: Variant = ElderwildStage2PrimaryMaterials.call("sample_elevation_point", x, z, step, s1, bank)
+		if res != null:
+			return res
+	return {
+		"height": 0.0,
+		"world_pos": Vector3(x, 0.0, z),
+		"normal": Vector3.UP,
+		"slope_degrees": 0.0,
+		"curvature": 0.0,
+	}
+
+
+static func sample_point(
+	world_x: float,
+	world_z: float,
+	sample_step_m: float = -1.0,
+	ctx: CoreBridgeContext = null
+) -> BridgeTerrainSample:
+	var resolved := _resolve_context_for_query(ctx, "sample_point")
+	var active_ctx: CoreBridgeContext = resolved[0]
+	var used_implicit: bool = resolved[1]
+
+	var x_ok := is_finite(world_x)
+	var z_ok := is_finite(world_z)
+	var safe_x := world_x if x_ok else 0.0
+	var safe_z := world_z if z_ok else 0.0
+	if not (x_ok and z_ok) and active_ctx.diagnostics != null:
+		active_ctx.diagnostics.record(
+			BridgeCode.INVALID_COORDINATE,
+			"WARN",
+			"Non-finite world coordinate (%.3f, %.3f) clamped to (%.3f, %.3f)." % [world_x, world_z, safe_x, safe_z],
+			"sample.point"
+		)
+
+	active_ctx.lock_context()
+	var def_step := active_ctx.config.default_sample_step_m
+	var w_mode := active_ctx.config.weight_projection_mode
+	var s2 := active_ctx.stage2_spec
+	var bank := active_ctx.field_bank
+	var w_seed := active_ctx.config.world_seed
+	var sub_id := active_ctx.config.subarea_id
+	var diag := active_ctx.diagnostics
+	active_ctx.unlock_context()
+
+	var raw_step := sample_step_m if sample_step_m > 0.0 else def_step
+	var step := sanitize_step_meters(raw_step, def_step)
+
+	var primary := _sample_primary_safe(safe_x, safe_z, step, s2, bank)
+	var nw := normalize_primary_sample_weights(primary, w_mode, diag)
+
+	var elev: Variant = null
+	if _has_prop(primary, "elevation"):
+		elev = primary.get("elevation")
+
+	var out := BridgeTerrainSample.new()
+	out.world_xz = Vector2(safe_x, safe_z)
+	out.sample_step_m = step
+	out.primary = primary
+	out.elevation = elev
+	out.weights = nw
+	out.world_seed = w_seed
+	out.subarea_id = sub_id
+	out.implicit_context_used = used_implicit
+	return out
+
+
+static func sample_world_pos(
+	world_pos: Vector3,
+	sample_step_m: float = -1.0,
+	ctx: CoreBridgeContext = null
+) -> BridgeTerrainSample:
+	if not world_pos.is_finite():
+		return sample_point(0.0, 0.0, sample_step_m, ctx)
+	return sample_point(world_pos.x, world_pos.z, sample_step_m, ctx)
+
+
+static func sample_elevation_only(
+	world_x: float,
+	world_z: float,
+	sample_step_m: float = -1.0,
+	ctx: CoreBridgeContext = null
+) -> Variant:
+	var resolved := _resolve_context_for_query(ctx, "sample_elevation_only")
+	var active_ctx: CoreBridgeContext = resolved[0]
+	var safe_x := world_x if is_finite(world_x) else 0.0
+	var safe_z := world_z if is_finite(world_z) else 0.0
+	active_ctx.lock_context()
+	var def_step := active_ctx.config.default_sample_step_m
+	var s1 := active_ctx.stage1_spec
+	var bank := active_ctx.field_bank
+	active_ctx.unlock_context()
+
+	var raw_step := sample_step_m if sample_step_m > 0.0 else def_step
+	var step := sanitize_step_meters(raw_step, def_step)
+	return _sample_elevation_safe(safe_x, safe_z, step, s1, bank)
+
+
+static func sample_line(
+	start_xz: Vector2,
+	end_xz: Vector2,
+	steps: int = -1,
+	ctx: CoreBridgeContext = null
+) -> Array[BridgeTerrainSample]:
+	var resolved := _resolve_context_for_query(ctx, "sample_line")
+	var active_ctx: CoreBridgeContext = resolved[0]
+	active_ctx.lock_context()
+	var def_steps := active_ctx.config.default_line_steps
+	var def_step := active_ctx.config.default_sample_step_m
+	active_ctx.unlock_context()
+
+	var safe_start := start_xz if start_xz.is_finite() else Vector2.ZERO
+	var safe_end := end_xz if end_xz.is_finite() else Vector2.ZERO
+	var raw_steps := steps if steps > 0 else def_steps
+	var n := clampi(raw_steps, MIN_LINE_STEPS, MAX_LINE_STEPS)
+	var step_m := sanitize_step_meters(safe_start.distance_to(safe_end) / float(n), def_step)
+
+	var out: Array[BridgeTerrainSample] = []
+	out.resize(n + 1)
+	for i in range(n + 1):
+		var t := float(i) / float(n)
+		var pt := safe_start.lerp(safe_end, t)
+		out[i] = sample_point(pt.x, pt.y, step_m, active_ctx)
+	return out
+
+
+static func sample_patch(
+	center_xz: Vector2,
+	half_extent_m: float = 4.0,
+	points_per_axis: int = -1,
+	ctx: CoreBridgeContext = null
+) -> Array[BridgeTerrainSample]:
+	var resolved := _resolve_context_for_query(ctx, "sample_patch")
+	var active_ctx: CoreBridgeContext = resolved[0]
+	active_ctx.lock_context()
+	var def_pts := active_ctx.config.default_patch_points_per_axis
+	var def_step := active_ctx.config.default_sample_step_m
+	active_ctx.unlock_context()
+
+	var safe_center := center_xz if center_xz.is_finite() else Vector2.ZERO
+	var safe_span := clampf(
+		half_extent_m if is_finite(half_extent_m) else 4.0,
+		MIN_PATCH_HALF_EXTENT_M,
+		MAX_PATCH_HALF_EXTENT_M
+	)
+	var raw_n := points_per_axis if points_per_axis > 0 else def_pts
+	var n := clampi(raw_n, MIN_PATCH_AXIS_POINTS, MAX_PATCH_AXIS_POINTS)
+	var step_m := sanitize_step_meters(
+		(safe_span * 2.0) / float(maxi(n - 1, 1)),
+		def_step
+	)
+
+	var out: Array[BridgeTerrainSample] = []
+	out.resize(n * n)
+	for gz in range(n):
+		var fz := 0.0 if n == 1 else (float(gz) / float(n - 1)) * 2.0 - 1.0
+		var wz := safe_center.y + fz * safe_span
+		for gx in range(n):
+			var fx := 0.0 if n == 1 else (float(gx) / float(n - 1)) * 2.0 - 1.0
+			var wx := safe_center.x + fx * safe_span
+			out[gz * n + gx] = sample_point(wx, wz, step_m, active_ctx)
+	return out
+
+
+static func sample_circle_ring(
+	center_xz: Vector2,
+	radius_m: float,
+	radial_segments: int = 24,
+	ctx: CoreBridgeContext = null
+) -> Array[BridgeTerrainSample]:
+	var resolved := _resolve_context_for_query(ctx, "sample_circle_ring")
+	var active_ctx: CoreBridgeContext = resolved[0]
+	active_ctx.lock_context()
+	var def_step := active_ctx.config.default_sample_step_m
+	active_ctx.unlock_context()
+
+	var safe_center := center_xz if center_xz.is_finite() else Vector2.ZERO
+	var safe_r := clampf(radius_m if is_finite(radius_m) else 1.0, 0.05, 4096.0)
+	var n := clampi(radial_segments, 3, 1024)
+	var arc_len := (TAU * safe_r) / float(n)
+	var step_m := sanitize_step_meters(arc_len, def_step)
+
+	var out: Array[BridgeTerrainSample] = []
+	out.resize(n)
+	for i in range(n):
+		var angle := (TAU * float(i)) / float(n)
+		var wx := safe_center.x + cos(angle) * safe_r
+		var wz := safe_center.y + sin(angle) * safe_r
+		out[i] = sample_point(wx, wz, step_m, active_ctx)
+	return out
+
+
+static func compute_sample_stats(
+	samples: Array[BridgeTerrainSample],
+	transition_threshold: float = DEFAULT_TRANSITION_THRESHOLD
+) -> BridgeSampleStats:
+	var stats := BridgeSampleStats.new()
+	if samples.is_empty():
+		return stats
+
+	var count := samples.size()
+	stats.sample_count = count
+	var h_min := INF
+	var h_max := -INF
+	var h_sum := 0.0
+	var s_max := 0.0
+	var s_sum := 0.0
+	var g_sum := 0.0
+	var soil_sum := 0.0
+	var stone_sum := 0.0
+	var trans_cnt := 0
+	var g_dom_cnt := 0
+	var soil_dom_cnt := 0
+	var stone_dom_cnt := 0
+
+	for sample in samples:
+		if sample == null:
+			continue
+		var h := sample.height_m()
+		var slp := sample.slope_deg()
+		h_min = minf(h_min, h)
+		h_max = maxf(h_max, h)
+		h_sum += h
+		s_max = maxf(s_max, slp)
+		s_sum += slp
+		g_sum += sample.grass_weight()
+		soil_sum += sample.fertile_soil_weight()
+		stone_sum += sample.exposed_stone_weight()
+		if sample.is_transition(transition_threshold):
+			trans_cnt += 1
+		var dom := sample.dominant_material_id()
+		if dom == _dominant_stone_id():
+			stone_dom_cnt += 1
+		elif dom == _dominant_soil_id():
+			soil_dom_cnt += 1
+		else:
+			g_dom_cnt += 1
+
+	var inv_n := 1.0 / float(count)
+	stats.min_height_m = h_min if is_finite(h_min) else 0.0
+	stats.max_height_m = h_max if is_finite(h_max) else 0.0
+	stats.mean_height_m = h_sum * inv_n
+	stats.max_slope_deg = s_max
+	stats.mean_slope_deg = s_sum * inv_n
+	stats.mean_grass_weight = g_sum * inv_n
+	stats.mean_fertile_soil_weight = soil_sum * inv_n
+	stats.mean_exposed_stone_weight = stone_sum * inv_n
+	stats.transition_fraction = float(trans_cnt) * inv_n
+	stats.grass_dominant_fraction = float(g_dom_cnt) * inv_n
+	stats.soil_dominant_fraction = float(soil_dom_cnt) * inv_n
+	stats.stone_dominant_fraction = float(stone_dom_cnt) * inv_n
+	return stats
+
+
+static func find_steepest_sample(samples: Array[BridgeTerrainSample]) -> BridgeTerrainSample:
+	var best: BridgeTerrainSample = null
+	var best_slope := -1.0
+	for s in samples:
+		if s == null:
+			continue
+		var slp := s.slope_deg()
+		if slp > best_slope:
+			best_slope = slp
+			best = s
+	return best
+
+
+static func find_highest_sample(samples: Array[BridgeTerrainSample]) -> BridgeTerrainSample:
+	var best: BridgeTerrainSample = null
+	var best_h := -INF
+	for s in samples:
+		if s == null:
+			continue
+		var h := s.height_m()
+		if h > best_h:
+			best_h = h
+			best = s
+	return best
+
+
+static func find_lowest_sample(samples: Array[BridgeTerrainSample]) -> BridgeTerrainSample:
+	var best: BridgeTerrainSample = null
+	var best_h := INF
+	for s in samples:
+		if s == null:
+			continue
+		var h := s.height_m()
+		if h < best_h:
+			best_h = h
+			best = s
+	return best
