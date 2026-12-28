@@ -523,6 +523,11 @@ class CoreBridgeContext:
 
 	func compute_current_fingerprint() -> SpecFingerprint:
 		lock_context()
+		var fp := _compute_current_fingerprint_unlocked()
+		unlock_context()
+		return fp
+
+	func _compute_current_fingerprint_unlocked() -> SpecFingerprint:
 		var cfg := config if config != null else BridgeConfig.new()
 		var s1_hash := ElderwildStage1Stage2CoreBridge._fingerprint_stage1(stage1_spec, cfg.world_seed)
 		var s2_hash := ElderwildStage1Stage2CoreBridge._fingerprint_stage2(stage2_spec, cfg.world_seed, cfg.subarea_id)
@@ -536,7 +541,6 @@ class CoreBridgeContext:
 		fp.nested_stage1_hash = nested_s1_hash
 		fp.combined_hash = "%s::%s::%s::%s" % [cfg.compute_fingerprint(), s1_hash, s2_hash, nested_s1_hash]
 		fp.revision = fingerprint.revision if fingerprint != null else 0
-		unlock_context()
 		return fp
 
 	func rebuild_field_bank(reason: String = "spec_sync") -> void:
@@ -573,7 +577,7 @@ class CoreBridgeContext:
 			ElderwildStage1Stage2CoreBridge._set_nested_elevation_spec(stage2_spec, stage1_spec)
 
 		field_bank = ElderwildStage1Stage2CoreBridge._create_field_bank(stage2_spec)
-		var next_fp := compute_current_fingerprint()
+		var next_fp := _compute_current_fingerprint_unlocked()
 		next_fp.revision = (fingerprint.revision + 1) if fingerprint != null else 1
 		fingerprint = next_fp
 		bank_rebuild_count += 1
@@ -621,7 +625,7 @@ class CoreBridgeContext:
 				needs_rebuild = true
 				reason = "chunk_metric_drift"
 			elif config.detect_spec_mutation:
-				var candidate_fp := compute_current_fingerprint()
+				var candidate_fp := _compute_current_fingerprint_unlocked()
 				if not candidate_fp.equals(fingerprint):
 					needs_rebuild = true
 					reason = "external_spec_mutation"
