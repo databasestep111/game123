@@ -1,0 +1,1331 @@
+extends RefCounted
+class_name ElderwildStage1Stage2GridCache
+
+const PART_NUMBER := 2
+const TOTAL_PARTS := 5
+const CACHE_VERSION := "5.2.4-part2-hardened-godot4"
+
+const DEFAULT_MAX_ENTRIES: int = 256
+const MIN_MAX_ENTRIES: int = 1
+const MAX_ALLOWED_ENTRIES: int = 8192
+
+const DEFAULT_MAX_BYTES: int = 134217728
+const MIN_MAX_BYTES: int = 262144
+const MAX_ALLOWED_BYTES: int = 2147483648
+
+const DEFAULT_SPLAT_WIDTH: int = 64
+const DEFAULT_SPLAT_HEIGHT: int = 64
+const MIN_IMAGE_DIM: int = 2
+const MAX_IMAGE_DIM: int = 2048
+const MIN_CELL_SIZE_M: float = 0.05
+const MAX_CELL_SIZE_M: float = 256.0
+
+const FLOAT_EPSILON: float = 0.000001
+const WEIGHT_SUM_EPSILON: float = 0.000001
+const EDGE_EPSILON_M: float = 0.001
+
+
+enum CacheCode {
+	OK = 0,
+	HIT = 1,
+	MISS = 2,
+	EVICTED = 3,
+	INVALIDATED = 4,
+	CONTEXT_NULL = 5,
+	INVALID_INPUT = 6,
+	BUDGET_EXCEEDED = 7,
+	FINGERPRINT_MISMATCH = 8,
+	PAYLOAD_CORRUPT = 9,
+	EDGE_EXACT_FALLBACK = 10,
+}
+
+
+enum EntryKind {
+	WEIGHT_GRID = 0,
+	SPLAT_IMAGE = 1,
+	ALBEDO_IMAGE = 2,
+}
+
+
+class CacheMetrics:
+	var hits: int = 0
+	var misses: int = 0
+	var insertions: int = 0
+	var updates: int = 0
+	var evictions: int = 0
+	var invalidations: int = 0
+	var corrupt_rejections: int = 0
+	var edge_fallbacks: int = 0
+	var estimated_bytes: int = 0
+	var peak_estimated_bytes: int = 0
+	var peak_entries: int = 0
+	var total_bytes_evicted: int = 0
+
+	func reset() -> void:
+		hits = 0
+		misses = 0
+		insertions = 0
+		updates = 0
+		evictions = 0
+		invalidations = 0
+		corrupt_rejections = 0
+		edge_fallbacks = 0
+		estimated_bytes = 0
+		peak_estimated_bytes = 0
+		peak_entries = 0
+		total_bytes_evicted = 0
+
+	func hit_rate() -> float:
+		var total := hits + misses
+		if total <= 0:
+			return 0.0
+		return float(hits) / float(total)
+
+	func record_bytes(delta: int, current_entries: int) -> void:
+		estimated_bytes = maxi(0, estimated_bytes + delta)
+		if estimated_bytes > peak_estimated_bytes:
+			peak_estimated_bytes = estimated_bytes
+		if current_entries > peak_entries:
+			peak_entries = current_entries
+
+
+class CacheEntry:
+	var key: String = ""
+	var kind: int = EntryKind.WEIGHT_GRID
+	var chunk_coord: Vector2i = Vector2i.ZERO
+	var subdivisions: int = 32
+	var cols: int = 0
+	var rows: int = 0
+	var chunk_size_m: float = 32.0
+	var subarea_id: StringName = StringName()
+	var fingerprint_hash: String = ""
+	var revision: int = 0
+	var payload: Variant = null
+	var byte_size: int = 0
+	var was_sanitized: bool = false
+	var created_usec: int = 0
+	var last_access_usec: int = 0
+	var access_count: int = 0
+
+	func touch() -> void:
+		last_access_usec = Time.get_ticks_usec()
+		access_count += 1
+
+
+class GridSampleResult:
+	var valid: bool = false
+	var world_xz: Vector2 = Vector2.ZERO
+	var local_xz: Vector2 = Vector2.ZERO
+	var chunk_coord: Vector2i = Vector2i.ZERO
+	var chunk_origin_xz: Vector2 = Vector2.ZERO
+	var near_chunk_edge: bool = false
+	var grid_fx: float = 0.0
+	var grid_fz: float = 0.0
+	var height_m: float = 0.0
+	var slope_deg: float = 0.0
+	var curvature: float = 0.0
+	var grass_weight: float = 1.0
+	var fertile_soil_weight: float = 0.0
+	var exposed_stone_weight: float = 0.0
+	var from_cache: bool = false
+	var used_exact_bridge_fallback: bool = false
+	var status_code: int = CacheCode.MISS
+
+	func weights_vec3() -> Vector3:
+		return Vector3(grass_weight, fertile_soil_weight, exposed_stone_weight)
+
+	func dominant_id() -> StringName:
+		if exposed_stone_weight >= grass_weight and exposed_stone_weight >= fertile_soil_weight:
+			return ElderwildStage1Stage2CoreBridge._dominant_stone_id()
+		if fertile_soil_weight >= grass_weight and fertile_soil_weight >= exposed_stone_weight:
+			return ElderwildStage1Stage2CoreBridge._dominant_soil_id()
+		return ElderwildStage1Stage2CoreBridge._dominant_grass_id()
+
+	func dominant_name() -> String:
+		var dom := dominant_id()
+		if dom == ElderwildStage1Stage2CoreBridge._dominant_stone_id():
+			return "exposed_stone"
+		if dom == ElderwildStage1Stage2CoreBridge._dominant_soil_id():
+			return "fertile_soil"
+		return "grass"
+
+
+class CacheConfig:
+	var enabled: bool = true
+	var max_entries: int = DEFAULT_MAX_ENTRIES
+	var max_bytes: int = DEFAULT_MAX_BYTES
+	var deep_copy_on_read: bool = false
+	var deep_copy_on_write: bool = false
+	var strict_fingerprint_match: bool = true
+	var sanitize_baked_grids: bool = true
+	var normalize_baked_weights: bool = true
+	var exact_sample_near_edges: bool = false
+	var thread_safe: bool = false
+
+	func duplicate_config() -> CacheConfig:
+		var c := CacheConfig.new()
+		c.enabled = enabled
+		c.max_entries = max_entries
+		c.max_bytes = max_bytes
+		c.deep_copy_on_read = deep_copy_on_read
+		c.deep_copy_on_write = deep_copy_on_write
+		c.strict_fingerprint_match = strict_fingerprint_match
+		c.sanitize_baked_grids = sanitize_baked_grids
+		c.normalize_baked_weights = normalize_baked_weights
+		c.exact_sample_near_edges = exact_sample_near_edges
+		c.thread_safe = thread_safe
+		return c
+
+	func sanitize() -> void:
+		max_entries = clampi(max_entries, 0, MAX_ALLOWED_ENTRIES)
+		var safe_bytes := max_bytes if max_bytes > 0 else DEFAULT_MAX_BYTES
+		max_bytes = clampi(safe_bytes, MIN_MAX_BYTES, MAX_ALLOWED_BYTES)
+
+
+class GridCacheStore:
+	var config: CacheConfig = null
+	var metrics: CacheMetrics = null
+	var _entries: Dictionary = {}
+	var _lru_order: Array[String] = []
+	var _bound_bridge: ElderwildStage1Stage2CoreBridge.CoreBridgeContext = null
+	var _invalidation_callable: Callable = Callable()
+	var _listener_registered: bool = false
+	var _mutex: Mutex = Mutex.new()
+
+	func _init(
+		p_config: CacheConfig = null,
+		p_bridge: ElderwildStage1Stage2CoreBridge.CoreBridgeContext = null
+	) -> void:
+		config = p_config.duplicate_config() if p_config != null else CacheConfig.new()
+		config.sanitize()
+		metrics = CacheMetrics.new()
+		_invalidation_callable = Callable(self, "_on_bridge_invalidated")
+		if p_bridge != null:
+			bind_bridge(p_bridge)
+
+	func _is_locked() -> bool:
+		return config != null and config.thread_safe
+
+	func lock_store() -> void:
+		if _is_locked() and _mutex != null:
+			_mutex.lock()
+
+	func unlock_store() -> void:
+		if _is_locked() and _mutex != null:
+			_mutex.unlock()
+
+	func bind_bridge(bridge: ElderwildStage1Stage2CoreBridge.CoreBridgeContext) -> void:
+		lock_store()
+		if _bound_bridge == bridge and _listener_registered:
+			unlock_store()
+			return
+		_unbind_bridge_locked()
+		_bound_bridge = bridge
+		if _bound_bridge != null and _invalidation_callable.is_valid():
+			_bound_bridge.register_invalidation_listener(_invalidation_callable)
+			_listener_registered = true
+		unlock_store()
+		if bridge != null:
+			invalidate_all("bridge_bound")
+
+	func _unbind_bridge_locked() -> void:
+		if _bound_bridge != null and _listener_registered and _invalidation_callable.is_valid():
+			_bound_bridge.unregister_invalidation_listener(_invalidation_callable)
+		_bound_bridge = null
+		_listener_registered = false
+
+	func unbind_bridge() -> void:
+		lock_store()
+		_unbind_bridge_locked()
+		unlock_store()
+
+	func _on_bridge_invalidated(_ctx: Variant, reason: String) -> void:
+		invalidate_all("bridge_invalidated:%s" % reason)
+
+	func entry_count() -> int:
+		lock_store()
+		var c := _entries.size()
+		unlock_store()
+		return c
+
+	func has_key(key: String) -> bool:
+		lock_store()
+		var ok := not key.is_empty() and _entries.has(key)
+		unlock_store()
+		return ok
+
+	func _log_info(code: int, msg: String) -> void:
+		lock_store()
+		var diag := _bound_bridge.diagnostics if _bound_bridge != null else null
+		unlock_store()
+		if diag != null:
+			diag.record(code, "INFO", msg, "grid_cache")
+
+	func _log_warn(code: int, msg: String) -> void:
+		lock_store()
+		var diag := _bound_bridge.diagnostics if _bound_bridge != null else null
+		unlock_store()
+		if diag != null:
+			diag.record(code, "WARN", msg, "grid_cache")
+
+	func invalidate_all(reason: String = "manual") -> int:
+		lock_store()
+		var removed := _entries.size()
+		_entries.clear()
+		_lru_order.clear()
+		if metrics != null:
+			metrics.estimated_bytes = 0
+			if removed > 0:
+				metrics.invalidations += removed
+		unlock_store()
+		if removed > 0:
+			_log_info(
+				ElderwildStage1Stage2CoreBridge.BridgeCode.OK,
+				"Invalidated %d cache entries (%s)." % [removed, reason]
+			)
+		return removed
+
+	func invalidate_chunk(coord: Vector2i) -> int:
+		lock_store()
+		var keys_to_remove: Array[String] = []
+		for k in _entries.keys():
+			var e: CacheEntry = _entries[k]
+			if e != null and e.chunk_coord == coord:
+				keys_to_remove.append(String(k))
+		for k in keys_to_remove:
+			_erase_entry_internal(k, true)
+		unlock_store()
+		return keys_to_remove.size()
+
+	func invalidate_radius(center_coord: Vector2i, radius_chunks: int) -> int:
+		lock_store()
+		var r := maxi(radius_chunks, 0)
+		var keys_to_remove: Array[String] = []
+		for k in _entries.keys():
+			var e: CacheEntry = _entries[k]
+			if e != null:
+				var dx := absi(e.chunk_coord.x - center_coord.x)
+				var dz := absi(e.chunk_coord.y - center_coord.y)
+				if dx <= r and dz <= r:
+					keys_to_remove.append(String(k))
+		for k in keys_to_remove:
+			_erase_entry_internal(k, true)
+		unlock_store()
+		return keys_to_remove.size()
+
+	func invalidate_subarea(subarea: StringName) -> int:
+		if subarea == StringName():
+			return 0
+		lock_store()
+		var keys_to_remove: Array[String] = []
+		for k in _entries.keys():
+			var e: CacheEntry = _entries[k]
+			if e != null and e.subarea_id == subarea:
+				keys_to_remove.append(String(k))
+		for k in keys_to_remove:
+			_erase_entry_internal(k, true)
+		unlock_store()
+		return keys_to_remove.size()
+
+	func invalidate_mismatched_fingerprint(expected_fp_hash: String) -> int:
+		if expected_fp_hash.is_empty():
+			return 0
+		lock_store()
+		var keys_to_remove: Array[String] = []
+		for k in _entries.keys():
+			var e: CacheEntry = _entries[k]
+			if e != null and e.fingerprint_hash != expected_fp_hash:
+				keys_to_remove.append(String(k))
+		for k in keys_to_remove:
+			_erase_entry_internal(k, true)
+		unlock_store()
+		return keys_to_remove.size()
+
+	func _promote_lru(key: String) -> void:
+		var idx := _lru_order.find(key)
+		if idx >= 0:
+			_lru_order.remove_at(idx)
+		_lru_order.append(key)
+
+	func _erase_entry_internal(key: String, count_invalidation: bool) -> void:
+		if not _entries.has(key):
+			return
+		var e: CacheEntry = _entries[key]
+		var b_sz := e.byte_size if e != null else 0
+		_entries.erase(key)
+		var idx := _lru_order.find(key)
+		if idx >= 0:
+			_lru_order.remove_at(idx)
+		if metrics != null:
+			metrics.record_bytes(-b_sz, _entries.size())
+			if count_invalidation:
+				metrics.invalidations += 1
+
+	func _evict_oldest_internal() -> bool:
+		if _lru_order.is_empty():
+			return false
+		var oldest_key: String = _lru_order.pop_front()
+		if _entries.has(oldest_key):
+			var e: CacheEntry = _entries[oldest_key]
+			var b_sz := e.byte_size if e != null else 0
+			_entries.erase(oldest_key)
+			if metrics != null:
+				metrics.record_bytes(-b_sz, _entries.size())
+				metrics.evictions += 1
+				metrics.total_bytes_evicted += maxi(b_sz, 0)
+			return true
+		return false
+
+	func _ensure_budget_for(incoming_bytes: int) -> void:
+		if config == null:
+			config = CacheConfig.new()
+			config.sanitize()
+		var cur_bytes := metrics.estimated_bytes if metrics != null else 0
+		while _entries.size() >= config.max_entries and not _lru_order.is_empty():
+			if not _evict_oldest_internal():
+				break
+			cur_bytes = metrics.estimated_bytes if metrics != null else 0
+		while (cur_bytes + incoming_bytes) > config.max_bytes and not _lru_order.is_empty():
+			if not _evict_oldest_internal():
+				break
+			cur_bytes = metrics.estimated_bytes if metrics != null else 0
+
+	func put_entry(entry: CacheEntry) -> int:
+		lock_store()
+		if config == null:
+			config = CacheConfig.new()
+			config.sanitize()
+		if not config.enabled or config.max_entries <= 0:
+			unlock_store()
+			return CacheCode.INVALID_INPUT
+		if entry == null or entry.key.is_empty() or entry.payload == null:
+			if metrics != null:
+				metrics.corrupt_rejections += 1
+			unlock_store()
+			return CacheCode.INVALID_INPUT
+
+		if entry.kind == EntryKind.WEIGHT_GRID:
+			if not (entry.payload is Dictionary) or not is_valid_weight_grid(entry.payload as Dictionary):
+				if metrics != null:
+					metrics.corrupt_rejections += 1
+				unlock_store()
+				_log_warn(
+					ElderwildStage1Stage2CoreBridge.BridgeCode.INVALID_NUMERIC_INPUT,
+					"Rejected corrupt weight grid for key '%s'." % entry.key
+				)
+				return CacheCode.PAYLOAD_CORRUPT
+		elif entry.kind == EntryKind.SPLAT_IMAGE or entry.kind == EntryKind.ALBEDO_IMAGE:
+			if not (entry.payload is Image) or (entry.payload as Image).is_empty():
+				if metrics != null:
+					metrics.corrupt_rejections += 1
+				unlock_store()
+				return CacheCode.PAYLOAD_CORRUPT
+
+		var sz := maxi(entry.byte_size, 64)
+		if sz > config.max_bytes:
+			if metrics != null:
+				metrics.evictions += 1
+				metrics.total_bytes_evicted += sz
+			unlock_store()
+			_log_warn(
+				ElderwildStage1Stage2CoreBridge.BridgeCode.INVALID_NUMERIC_INPUT,
+				"Entry '%s' (%d bytes) exceeds max_bytes (%d)." % [entry.key, sz, config.max_bytes]
+			)
+			return CacheCode.BUDGET_EXCEEDED
+
+		var is_update := _entries.has(entry.key)
+		if is_update:
+			_erase_entry_internal(entry.key, false)
+
+		_ensure_budget_for(sz)
+
+		var stored_payload: Variant = entry.payload
+		if config.deep_copy_on_write:
+			stored_payload = duplicate_payload_isolated(entry.payload)
+
+		entry.byte_size = sz
+		entry.payload = stored_payload
+		entry.created_usec = Time.get_ticks_usec()
+		entry.last_access_usec = entry.created_usec
+		entry.access_count = 1
+
+		_entries[entry.key] = entry
+		_promote_lru(entry.key)
+		if metrics != null:
+			if is_update:
+				metrics.updates += 1
+			else:
+				metrics.insertions += 1
+			metrics.record_bytes(sz, _entries.size())
+		unlock_store()
+		return CacheCode.OK
+
+	func get_entry(key: String, expected_fp_hash: String = "") -> CacheEntry:
+		lock_store()
+		if config == null or not config.enabled or key.is_empty():
+			if metrics != null:
+				metrics.misses += 1
+			unlock_store()
+			return null
+		if not _entries.has(key):
+			if metrics != null:
+				metrics.misses += 1
+			unlock_store()
+			return null
+
+		var e: CacheEntry = _entries[key]
+		if e == null or e.payload == null:
+			_erase_entry_internal(key, false)
+			if metrics != null:
+				metrics.corrupt_rejections += 1
+				metrics.misses += 1
+			unlock_store()
+			return null
+
+		if config.strict_fingerprint_match and not expected_fp_hash.is_empty():
+			if e.fingerprint_hash != expected_fp_hash:
+				_erase_entry_internal(key, true)
+				if metrics != null:
+					metrics.misses += 1
+				unlock_store()
+				return null
+
+		if e.kind == EntryKind.WEIGHT_GRID:
+			if not (e.payload is Dictionary) or not is_valid_weight_grid(e.payload as Dictionary):
+				_erase_entry_internal(key, true)
+				if metrics != null:
+					metrics.corrupt_rejections += 1
+					metrics.misses += 1
+				unlock_store()
+				return null
+
+		e.touch()
+		_promote_lru(key)
+		if metrics != null:
+			metrics.hits += 1
+		unlock_store()
+		return e
+
+	func clone_payload_if_configured(payload: Variant) -> Variant:
+		lock_store()
+		var do_copy := config != null and config.deep_copy_on_read
+		unlock_store()
+		if not do_copy or payload == null:
+			return payload
+		return duplicate_payload_isolated(payload)
+
+
+static func duplicate_payload_isolated(payload: Variant) -> Variant:
+	if payload == null:
+		return null
+	if payload is Image:
+		return (payload as Image).duplicate()
+	if payload is Dictionary:
+		var src: Dictionary = payload
+		var dst: Dictionary = {}
+		for k in src.keys():
+			dst[k] = duplicate_payload_isolated(src[k])
+		return dst
+	if payload is Array:
+		var src_arr: Array = payload
+		var dst_arr: Array = []
+		dst_arr.resize(src_arr.size())
+		for i in range(src_arr.size()):
+			dst_arr[i] = duplicate_payload_isolated(src_arr[i])
+		return dst_arr
+	if payload is PackedFloat32Array:
+		return (payload as PackedFloat32Array).duplicate()
+	if payload is PackedFloat64Array:
+		return (payload as PackedFloat64Array).duplicate()
+	if payload is PackedInt32Array:
+		return (payload as PackedInt32Array).duplicate()
+	if payload is PackedInt64Array:
+		return (payload as PackedInt64Array).duplicate()
+	if payload is PackedVector2Array:
+		return (payload as PackedVector2Array).duplicate()
+	if payload is PackedVector3Array:
+		return (payload as PackedVector3Array).duplicate()
+	if payload is PackedByteArray:
+		return (payload as PackedByteArray).duplicate()
+	return payload
+
+
+static func estimate_variant_bytes(val: Variant, depth: int = 0) -> int:
+	if val == null:
+		return 8
+	if depth > 6:
+		return 32
+	if val is bool or val is int or val is float:
+		return 8
+	if val is Vector2 or val is Vector2i:
+		return 16
+	if val is Vector3 or val is Vector3i or val is Color:
+		return 24
+	if val is StringName:
+		return 24 + String(val).length() * 2
+	if val is String:
+		return 24 + (val as String).length() * 2
+	if val is PackedFloat32Array:
+		return 32 + (val as PackedFloat32Array).size() * 4
+	if val is PackedFloat64Array:
+		return 32 + (val as PackedFloat64Array).size() * 8
+	if val is PackedInt32Array:
+		return 32 + (val as PackedInt32Array).size() * 4
+	if val is PackedInt64Array:
+		return 32 + (val as PackedInt64Array).size() * 8
+	if val is PackedVector2Array:
+		return 32 + (val as PackedVector2Array).size() * 8
+	if val is PackedVector3Array:
+		return 32 + (val as PackedVector3Array).size() * 12
+	if val is PackedByteArray:
+		return 32 + (val as PackedByteArray).size()
+	if val is Image:
+		return estimate_image_bytes(val as Image)
+	if val is Array:
+		var a: Array = val
+		var total := 32
+		for item in a:
+			total += estimate_variant_bytes(item, depth + 1)
+		return total
+	if val is Dictionary:
+		var d: Dictionary = val
+		var total := 64
+		for k in d.keys():
+			total += estimate_variant_bytes(k, depth + 1)
+			total += estimate_variant_bytes(d[k], depth + 1)
+		return total
+	return 24
+
+
+static func estimate_grid_bytes(grid: Dictionary) -> int:
+	if grid.is_empty():
+		return 0
+	return maxi(estimate_variant_bytes(grid, 0), 64)
+
+
+static func estimate_image_bytes(img: Image) -> int:
+	if img == null or img.is_empty():
+		return 0
+	var pixel_count := maxi(img.get_width() * img.get_height(), 1)
+	var fmt := img.get_format()
+	var bytes_per_pixel := 4
+	if fmt == Image.FORMAT_RGB8:
+		bytes_per_pixel = 3
+	elif fmt == Image.FORMAT_RGBAF or fmt == Image.FORMAT_RGBF:
+		bytes_per_pixel = 16 if fmt == Image.FORMAT_RGBAF else 12
+	elif fmt == Image.FORMAT_L8 or fmt == Image.FORMAT_R8:
+		bytes_per_pixel = 1
+	elif fmt == Image.FORMAT_RF:
+		bytes_per_pixel = 4
+	return maxi(pixel_count * bytes_per_pixel + 96, 96)
+
+
+static func _encode_token(raw: String) -> String:
+	return "%d:%s" % [raw.length(), raw]
+
+
+static func build_cache_key(
+	kind: int,
+	coord: Vector2i,
+	subdivisions: int,
+	chunk_size_m: float,
+	subarea: StringName,
+	fp_hash: String,
+	extra_tag: String = ""
+) -> String:
+	var safe_size := chunk_size_m if is_finite(chunk_size_m) else 32.0
+	var sub_str := String(subarea) if subarea != StringName() else String(ElderwildStage1Stage2CoreBridge._default_subarea())
+	var base := "k=%d/c=%d,%d/sz=%.6f/sd=%d/sub=%s/fp=%s" % [
+		kind,
+		coord.x,
+		coord.y,
+		safe_size,
+		subdivisions,
+		_encode_token(sub_str),
+		_encode_token(fp_hash),
+	]
+	if extra_tag.is_empty():
+		return base
+	return "%s/tag=%s" % [base, _encode_token(extra_tag)]
+
+
+static func _compute_effective_fingerprint_hash(
+	ctx: ElderwildStage1Stage2CoreBridge.CoreBridgeContext
+) -> String:
+	if ctx == null:
+		return ""
+	ctx.ensure_synchronized()
+	ctx.lock_context()
+	var base_fp := ctx.fingerprint.combined_hash if ctx.fingerprint != null else ""
+	var nested_s1_fp := ""
+	var nested_s1 := ElderwildStage1Stage2CoreBridge._get_nested_elevation_spec(ctx.stage2_spec)
+	if nested_s1 != null:
+		var fallback_seed := ctx.config.world_seed if ctx.config != null else ElderwildStage1Stage2CoreBridge.DEFAULT_WORLD_SEED
+		nested_s1_fp = ElderwildStage1Stage2CoreBridge._fingerprint_stage1(nested_s1, fallback_seed)
+	ctx.unlock_context()
+	if nested_s1_fp.is_empty():
+		return base_fp
+	return "%s||nest:%s" % [base_fp, nested_s1_fp]
+
+
+static func _resolve_bridge(
+	ctx: ElderwildStage1Stage2CoreBridge.CoreBridgeContext
+) -> ElderwildStage1Stage2CoreBridge.CoreBridgeContext:
+	if ctx == null:
+		var created := ElderwildStage1Stage2CoreBridge.create_core_context()
+		created.implicit_fallback_count += 1
+		if created.config != null and created.config.warn_on_implicit_context and created.diagnostics != null:
+			created.diagnostics.record(
+				ElderwildStage1Stage2CoreBridge.BridgeCode.IMPLICIT_CONTEXT_CREATED,
+				"WARN",
+				"No CoreBridgeContext supplied to GridCache; created temporary context.",
+				"grid_cache.resolve"
+			)
+		return created
+
+	ctx.lock_context()
+	var prev_hash := ctx.fingerprint.combined_hash if ctx.fingerprint != null else ""
+	var prev_nested := ""
+	var nested_before := ElderwildStage1Stage2CoreBridge._get_nested_elevation_spec(ctx.stage2_spec)
+	if nested_before != null:
+		var fallback_seed := ctx.config.world_seed if ctx.config != null else ElderwildStage1Stage2CoreBridge.DEFAULT_WORLD_SEED
+		prev_nested = ElderwildStage1Stage2CoreBridge._fingerprint_stage1(nested_before, fallback_seed)
+	ctx.unlock_context()
+
+	ctx.ensure_synchronized()
+
+	ctx.lock_context()
+	var next_hash := ctx.fingerprint.combined_hash if ctx.fingerprint != null else ""
+	var next_nested := ""
+	var nested_after := ElderwildStage1Stage2CoreBridge._get_nested_elevation_spec(ctx.stage2_spec)
+	if nested_after != null:
+		var fallback_seed := ctx.config.world_seed if ctx.config != null else ElderwildStage1Stage2CoreBridge.DEFAULT_WORLD_SEED
+		next_nested = ElderwildStage1Stage2CoreBridge._fingerprint_stage1(nested_after, fallback_seed)
+	ctx.unlock_context()
+
+	if next_hash == prev_hash and not next_nested.is_empty() and next_nested != prev_nested:
+		ctx.force_invalidate("nested_elevation_spec_mutation")
+	return ctx
+
+
+static func _sanitize_float_array_inplace(
+	arr: PackedFloat32Array,
+	expected_len: int,
+	fallback_val: float,
+	clamp_min: float = -INF,
+	clamp_max: float = INF
+) -> PackedFloat32Array:
+	var out := arr.duplicate()
+	if expected_len > 0 and out.size() != expected_len:
+		var resized := PackedFloat32Array()
+		resized.resize(expected_len)
+		resized.fill(fallback_val)
+		var copy_n := mini(out.size(), expected_len)
+		for i in range(copy_n):
+			var v := out[i]
+			if not is_finite(v):
+				v = fallback_val
+			if is_finite(clamp_min):
+				v = maxf(v, clamp_min)
+			if is_finite(clamp_max):
+				v = minf(v, clamp_max)
+			resized[i] = v
+		return resized
+
+	for i in range(out.size()):
+		var v := out[i]
+		if not is_finite(v):
+			v = fallback_val
+		if is_finite(clamp_min):
+			v = maxf(v, clamp_min)
+		if is_finite(clamp_max):
+			v = minf(v, clamp_max)
+		out[i] = v
+	return out
+
+
+static func sanitize_and_normalize_weight_grid(
+	raw_grid: Dictionary,
+	expected_subdivisions: int = -1,
+	normalize_weights: bool = true
+) -> Dictionary:
+	if raw_grid.is_empty():
+		return {}
+
+	var grid := duplicate_payload_isolated(raw_grid) as Dictionary
+	var cols := int(grid.get("cols", 0))
+	var rows := int(grid.get("rows", 0))
+	if expected_subdivisions > 0:
+		var req := expected_subdivisions + 1
+		if cols <= 1:
+			cols = req
+		if rows <= 1:
+			rows = req
+
+	if cols < 2 or rows < 2:
+		return {}
+
+	var cell_count := cols * rows
+	grid["cols"] = cols
+	grid["rows"] = rows
+
+	var heights := _sanitize_float_array_inplace(
+		grid.get("heights", PackedFloat32Array()) as PackedFloat32Array,
+		cell_count,
+		0.0
+	)
+	var slopes := _sanitize_float_array_inplace(
+		grid.get("slopes_deg", PackedFloat32Array()) as PackedFloat32Array,
+		cell_count,
+		0.0,
+		0.0,
+		90.0
+	)
+	var curvatures := _sanitize_float_array_inplace(
+		grid.get("curvatures", PackedFloat32Array()) as PackedFloat32Array,
+		cell_count,
+		0.0
+	)
+	var grass := _sanitize_float_array_inplace(
+		grid.get("grass", PackedFloat32Array()) as PackedFloat32Array,
+		cell_count,
+		1.0,
+		0.0,
+		1.0
+	)
+	var soil := _sanitize_float_array_inplace(
+		grid.get("fertile_soil", PackedFloat32Array()) as PackedFloat32Array,
+		cell_count,
+		0.0,
+		0.0,
+		1.0
+	)
+	var stone := _sanitize_float_array_inplace(
+		grid.get("exposed_stone", PackedFloat32Array()) as PackedFloat32Array,
+		cell_count,
+		0.0,
+		0.0,
+		1.0
+	)
+
+	if normalize_weights:
+		for i in range(cell_count):
+			var g := maxf(grass[i], 0.0)
+			var s := maxf(soil[i], 0.0)
+			var r := maxf(stone[i], 0.0)
+			var sum := g + s + r
+			if sum <= WEIGHT_SUM_EPSILON:
+				grass[i] = 1.0
+				soil[i] = 0.0
+				stone[i] = 0.0
+			else:
+				var inv := 1.0 / sum
+				grass[i] = g * inv
+				soil[i] = s * inv
+				stone[i] = r * inv
+
+	grid["heights"] = heights
+	grid["slopes_deg"] = slopes
+	grid["curvatures"] = curvatures
+	grid["grass"] = grass
+	grid["fertile_soil"] = soil
+	grid["exposed_stone"] = stone
+	return grid
+
+
+static func is_valid_weight_grid(grid: Dictionary) -> bool:
+	if grid.is_empty():
+		return false
+	var cols := int(grid.get("cols", 0))
+	var rows := int(grid.get("rows", 0))
+	if cols < 2 or rows < 2:
+		return false
+	var expected_len := cols * rows
+	var required_keys: PackedStringArray = PackedStringArray([
+		"heights",
+		"grass",
+		"fertile_soil",
+		"exposed_stone",
+	])
+	for k in required_keys:
+		var val: Variant = grid.get(k, null)
+		if not (val is PackedFloat32Array):
+			return false
+		var p: PackedFloat32Array = val
+		if p.size() != expected_len:
+			return false
+		for i in range(p.size()):
+			if not is_finite(p[i]):
+				return false
+	return true
+
+
+static func _compute_cell_size_for_image(chunk_size_m: float, dim_x: int, dim_y: int) -> float:
+	var safe_size := clampf(
+		chunk_size_m if is_finite(chunk_size_m) else 32.0,
+		ElderwildStage1Stage2CoreBridge._min_chunk_size_m(),
+		ElderwildStage1Stage2CoreBridge._max_chunk_size_m()
+	)
+	var dx := safe_size / float(maxi(dim_x - 1, 1))
+	var dy := safe_size / float(maxi(dim_y - 1, 1))
+	return clampf(minf(dx, dy), MIN_CELL_SIZE_M, MAX_CELL_SIZE_M)
+
+
+static func _bake_weight_grid_safe(
+	coord: Vector2i,
+	segs: int,
+	s2: Variant,
+	size_m: float,
+	bank: Variant
+) -> Dictionary:
+	if ElderwildStage2PrimaryMaterials.has_method("bake_chunk_weight_grid"):
+		var res: Variant = ElderwildStage2PrimaryMaterials.call("bake_chunk_weight_grid", coord, segs, s2, size_m, bank)
+		if res is Dictionary:
+			return res as Dictionary
+	var cols := segs + 1
+	var rows := segs + 1
+	var count := cols * rows
+	var h := PackedFloat32Array()
+	var g := PackedFloat32Array()
+	var s := PackedFloat32Array()
+	var r := PackedFloat32Array()
+	h.resize(count)
+	g.resize(count)
+	s.resize(count)
+	r.resize(count)
+	h.fill(0.0)
+	g.fill(1.0)
+	s.fill(0.0)
+	r.fill(0.0)
+	return {
+		"cols": cols,
+		"rows": rows,
+		"heights": h,
+		"grass": g,
+		"fertile_soil": s,
+		"exposed_stone": r,
+	}
+
+
+static func _bake_splat_image_safe(
+	origin: Vector2,
+	cell_size: float,
+	w: int,
+	h: int,
+	s2: Variant,
+	bank: Variant
+) -> Image:
+	if ElderwildStage2PrimaryMaterials.has_method("bake_primary_splat_image_rgba8"):
+		var res: Variant = ElderwildStage2PrimaryMaterials.call("bake_primary_splat_image_rgba8", origin, cell_size, w, h, s2, bank)
+		if res is Image:
+			return res as Image
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(1.0, 0.0, 0.0, 1.0))
+	return img
+
+
+static func _bake_albedo_image_safe(
+	origin: Vector2,
+	cell_size: float,
+	w: int,
+	h: int,
+	s2: Variant,
+	bank: Variant
+) -> Image:
+	if ElderwildStage2PrimaryMaterials.has_method("bake_primary_albedo_preview_rgba8"):
+		var res: Variant = ElderwildStage2PrimaryMaterials.call("bake_primary_albedo_preview_rgba8", origin, cell_size, w, h, s2, bank)
+		if res is Image:
+			return res as Image
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.26, 0.44, 0.21, 1.0))
+	return img
+
+
+static func get_or_bake_weight_grid(
+	chunk_coord: Vector2i,
+	subdivisions: int = -1,
+	ctx: ElderwildStage1Stage2CoreBridge.CoreBridgeContext = null,
+	store: GridCacheStore = null
+) -> Dictionary:
+	var active_ctx := _resolve_bridge(ctx)
+	active_ctx.lock_context()
+	var def_segs := active_ctx.config.default_subdivisions
+	var size_m := active_ctx.config.default_chunk_size_m
+	var sub_id := active_ctx.config.subarea_id
+	var s2 := active_ctx.stage2_spec
+	var bank := active_ctx.field_bank
+	var rev := active_ctx.fingerprint.revision if active_ctx.fingerprint != null else 0
+	active_ctx.unlock_context()
+
+	var segs := clampi(
+		subdivisions if subdivisions > 0 else def_segs,
+		ElderwildStage1Stage2CoreBridge._min_subdivisions(),
+		ElderwildStage1Stage2CoreBridge._max_subdivisions()
+	)
+	var fp_hash := _compute_effective_fingerprint_hash(active_ctx)
+
+	var key := build_cache_key(
+		EntryKind.WEIGHT_GRID,
+		chunk_coord,
+		segs,
+		size_m,
+		sub_id,
+		fp_hash
+	)
+
+	if store != null:
+		var hit_entry := store.get_entry(key, fp_hash)
+		if hit_entry != null and hit_entry.payload is Dictionary:
+			var out_grid := store.clone_payload_if_configured(hit_entry.payload) as Dictionary
+			return out_grid if not out_grid.is_empty() else (hit_entry.payload as Dictionary)
+
+	var baked := _bake_weight_grid_safe(chunk_coord, segs, s2, size_m, bank)
+	var do_sanitize := true
+	var do_norm := true
+	if store != null:
+		store.lock_store()
+		if store.config != null:
+			do_sanitize = store.config.sanitize_baked_grids
+			do_norm = store.config.normalize_baked_weights
+		store.unlock_store()
+
+	if do_sanitize or do_norm:
+		baked = sanitize_and_normalize_weight_grid(baked, segs, do_norm)
+
+	if store != null and is_valid_weight_grid(baked):
+		var entry := CacheEntry.new()
+		entry.key = key
+		entry.kind = EntryKind.WEIGHT_GRID
+		entry.chunk_coord = chunk_coord
+		entry.subdivisions = segs
+		entry.cols = int(baked.get("cols", segs + 1))
+		entry.rows = int(baked.get("rows", segs + 1))
+		entry.chunk_size_m = size_m
+		entry.subarea_id = sub_id
+		entry.fingerprint_hash = fp_hash
+		entry.revision = rev
+		entry.payload = baked
+		entry.was_sanitized = do_sanitize or do_norm
+		entry.byte_size = estimate_grid_bytes(baked)
+		store.put_entry(entry)
+
+	return baked
+
+
+static func prefetch_grid_ring(
+	center_coord: Vector2i,
+	radius_chunks: int = 1,
+	subdivisions: int = -1,
+	ctx: ElderwildStage1Stage2CoreBridge.CoreBridgeContext = null,
+	store: GridCacheStore = null
+) -> int:
+	var active_ctx := _resolve_bridge(ctx)
+	var r := clampi(radius_chunks, 0, 12)
+	var count := 0
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var coord := Vector2i(center_coord.x + dx, center_coord.y + dz)
+			var g := get_or_bake_weight_grid(coord, subdivisions, active_ctx, store)
+			if is_valid_weight_grid(g):
+				count += 1
+	return count
+
+
+static func get_or_bake_splat_image(
+	chunk_coord: Vector2i,
+	width: int = DEFAULT_SPLAT_WIDTH,
+	height: int = DEFAULT_SPLAT_HEIGHT,
+	ctx: ElderwildStage1Stage2CoreBridge.CoreBridgeContext = null,
+	store: GridCacheStore = null
+) -> Image:
+	var active_ctx := _resolve_bridge(ctx)
+	active_ctx.lock_context()
+	var size_m := active_ctx.config.default_chunk_size_m
+	var segs := active_ctx.config.default_subdivisions
+	var sub_id := active_ctx.config.subarea_id
+	var s2 := active_ctx.stage2_spec
+	var bank := active_ctx.field_bank
+	var rev := active_ctx.fingerprint.revision if active_ctx.fingerprint != null else 0
+	active_ctx.unlock_context()
+
+	var w := clampi(width, MIN_IMAGE_DIM, MAX_IMAGE_DIM)
+	var h := clampi(height, MIN_IMAGE_DIM, MAX_IMAGE_DIM)
+	var fp_hash := _compute_effective_fingerprint_hash(active_ctx)
+	var dim_tag := "%dx%d" % [w, h]
+
+	var key := build_cache_key(
+		EntryKind.SPLAT_IMAGE,
+		chunk_coord,
+		segs,
+		size_m,
+		sub_id,
+		fp_hash,
+		dim_tag
+	)
+
+	if store != null:
+		var hit_entry := store.get_entry(key, fp_hash)
+		if hit_entry != null and hit_entry.payload is Image:
+			var cloned := store.clone_payload_if_configured(hit_entry.payload) as Image
+			return cloned if cloned != null else (hit_entry.payload as Image)
+
+	var origin := ElderwildStage1Stage2CoreBridge.chunk_origin_xz(chunk_coord, active_ctx)
+	var cell_size := _compute_cell_size_for_image(size_m, w, h)
+	var img := _bake_splat_image_safe(origin, cell_size, w, h, s2, bank)
+
+	if store != null and img != null and not img.is_empty():
+		var entry := CacheEntry.new()
+		entry.key = key
+		entry.kind = EntryKind.SPLAT_IMAGE
+		entry.chunk_coord = chunk_coord
+		entry.subdivisions = segs
+		entry.cols = w
+		entry.rows = h
+		entry.chunk_size_m = size_m
+		entry.subarea_id = sub_id
+		entry.fingerprint_hash = fp_hash
+		entry.revision = rev
+		entry.payload = img
+		entry.byte_size = estimate_image_bytes(img)
+		store.put_entry(entry)
+
+	return img
+
+
+static func get_or_bake_albedo_preview(
+	chunk_coord: Vector2i,
+	width: int = DEFAULT_SPLAT_WIDTH,
+	height: int = DEFAULT_SPLAT_HEIGHT,
+	ctx: ElderwildStage1Stage2CoreBridge.CoreBridgeContext = null,
+	store: GridCacheStore = null
+) -> Image:
+	var active_ctx := _resolve_bridge(ctx)
+	active_ctx.lock_context()
+	var size_m := active_ctx.config.default_chunk_size_m
+	var segs := active_ctx.config.default_subdivisions
+	var sub_id := active_ctx.config.subarea_id
+	var s2 := active_ctx.stage2_spec
+	var bank := active_ctx.field_bank
+	var rev := active_ctx.fingerprint.revision if active_ctx.fingerprint != null else 0
+	active_ctx.unlock_context()
+
+	var w := clampi(width, MIN_IMAGE_DIM, MAX_IMAGE_DIM)
+	var h := clampi(height, MIN_IMAGE_DIM, MAX_IMAGE_DIM)
+	var fp_hash := _compute_effective_fingerprint_hash(active_ctx)
+	var dim_tag := "alb_%dx%d" % [w, h]
+
+	var key := build_cache_key(
+		EntryKind.ALBEDO_IMAGE,
+		chunk_coord,
+		segs,
+		size_m,
+		sub_id,
+		fp_hash,
+		dim_tag
+	)
+
+	if store != null:
+		var hit_entry := store.get_entry(key, fp_hash)
+		if hit_entry != null and hit_entry.payload is Image:
+			var cloned := store.clone_payload_if_configured(hit_entry.payload) as Image
+			return cloned if cloned != null else (hit_entry.payload as Image)
+
+	var origin := ElderwildStage1Stage2CoreBridge.chunk_origin_xz(chunk_coord, active_ctx)
+	var cell_size := _compute_cell_size_for_image(size_m, w, h)
+	var img := _bake_albedo_image_safe(origin, cell_size, w, h, s2, bank)
+
+	if store != null and img != null and not img.is_empty():
+		var entry := CacheEntry.new()
+		entry.key = key
+		entry.kind = EntryKind.ALBEDO_IMAGE
+		entry.chunk_coord = chunk_coord
+		entry.subdivisions = segs
+		entry.cols = w
+		entry.rows = h
+		entry.chunk_size_m = size_m
+		entry.subarea_id = sub_id
+		entry.fingerprint_hash = fp_hash
+		entry.revision = rev
+		entry.payload = img
+		entry.byte_size = estimate_image_bytes(img)
+		store.put_entry(entry)
+
+	return img
+
+
+static func _safe_float_from_array(arr: Variant, idx: int, fallback: float) -> float:
+	if idx < 0:
+		return fallback
+	if arr is PackedFloat32Array:
+		var p: PackedFloat32Array = arr
+		if idx < p.size():
+			var val := p[idx]
+			return val if is_finite(val) else fallback
+	elif arr is PackedFloat64Array:
+		var p64: PackedFloat64Array = arr
+		if idx < p64.size():
+			var val64 := float(p64[idx])
+			return val64 if is_finite(val64) else fallback
+	elif arr is Array:
+		var a: Array = arr
+		if idx < a.size():
+			var raw: Variant = a[idx]
+			if raw is float or raw is int:
+				var val_a := float(raw)
+				return val_a if is_finite(val_a) else fallback
+	return fallback
+
+
+static func _bilinear_from_grid_array(
+	arr: Variant,
+	cols: int,
+	rows: int,
+	fx: float,
+	fz: float,
+	fallback: float
+) -> float:
+	if cols <= 0 or rows <= 0:
+		return fallback
+	var max_col := float(maxi(cols - 1, 0))
+	var max_row := float(maxi(rows - 1, 0))
+	var c_fx := clampf(fx if is_finite(fx) else 0.0, 0.0, max_col)
+	var c_fz := clampf(fz if is_finite(fz) else 0.0, 0.0, max_row)
+
+	var x0 := clampi(int(floor(c_fx)), 0, cols - 1)
+	var z0 := clampi(int(floor(c_fz)), 0, rows - 1)
+	var x1 := mini(x0 + 1, cols - 1)
+	var z1 := mini(z0 + 1, rows - 1)
+
+	var tx := clampf(c_fx - float(x0), 0.0, 1.0)
+	var tz := clampf(c_fz - float(z0), 0.0, 1.0)
+
+	var v00 := _safe_float_from_array(arr, z0 * cols + x0, fallback)
+	var v10 := _safe_float_from_array(arr, z0 * cols + x1, fallback)
+	var v01 := _safe_float_from_array(arr, z1 * cols + x0, fallback)
+	var v11 := _safe_float_from_array(arr, z1 * cols + x1, fallback)
+
+	var vx0 := lerpf(v00, v10, tx)
+	var vx1 := lerpf(v01, v11, tx)
+	return lerpf(vx0, vx1, tz)
+
+
+static func _is_near_chunk_edge(local_xz: Vector2, chunk_size_m: float) -> bool:
+	var tol := minf(EDGE_EPSILON_M, chunk_size_m * 0.05)
+	var near_x := local_xz.x <= tol or local_xz.x >= (chunk_size_m - tol)
+	var near_z := local_xz.y <= tol or local_xz.y >= (chunk_size_m - tol)
+	return near_x or near_z
+
+
+static func sample_world_from_cached_grid(
+	world_x: float,
+	world_z: float,
+	ctx: ElderwildStage1Stage2CoreBridge.CoreBridgeContext = null,
+	store: GridCacheStore = null,
+	subdivisions_override: int = -1
+) -> GridSampleResult:
+	var res := GridSampleResult.new()
+	var safe_x := world_x if is_finite(world_x) else 0.0
+	var safe_z := world_z if is_finite(world_z) else 0.0
+	res.world_xz = Vector2(safe_x, safe_z)
+
+	var active_ctx := _resolve_bridge(ctx)
+	active_ctx.lock_context()
+	var size_m := active_ctx.config.default_chunk_size_m
+	var def_segs := active_ctx.config.default_subdivisions
+	var def_step := active_ctx.config.default_sample_step_m
+	var sub_id := active_ctx.config.subarea_id
+	active_ctx.unlock_context()
+
+	var segs := clampi(
+		subdivisions_override if subdivisions_override > 0 else def_segs,
+		ElderwildStage1Stage2CoreBridge._min_subdivisions(),
+		ElderwildStage1Stage2CoreBridge._max_subdivisions()
+	)
+	var coord := ElderwildStage1Stage2CoreBridge.world_to_chunk_coord(
+		Vector3(safe_x, 0.0, safe_z),
+		active_ctx
+	)
+	var origin := ElderwildStage1Stage2CoreBridge.chunk_origin_xz(coord, active_ctx)
+	res.chunk_coord = coord
+	res.chunk_origin_xz = origin
+	res.local_xz = Vector2(safe_x - origin.x, safe_z - origin.y)
+	res.near_chunk_edge = _is_near_chunk_edge(res.local_xz, size_m)
+
+	var use_exact_edge := false
+	if store != null:
+		store.lock_store()
+		use_exact_edge = store.config != null and store.config.exact_sample_near_edges and res.near_chunk_edge
+		store.unlock_store()
+
+	if use_exact_edge:
+		var exact := ElderwildStage1Stage2CoreBridge.sample_point(
+			safe_x,
+			safe_z,
+			def_step,
+			active_ctx
+		)
+		res.height_m = exact.height_m()
+		res.slope_deg = exact.slope_deg()
+		res.curvature = exact.curvature()
+		res.grass_weight = exact.grass_weight()
+		res.fertile_soil_weight = exact.fertile_soil_weight()
+		res.exposed_stone_weight = exact.exposed_stone_weight()
+		res.from_cache = false
+		res.used_exact_bridge_fallback = true
+		res.status_code = CacheCode.EDGE_EXACT_FALLBACK
+		if store != null:
+			store.lock_store()
+			if store.metrics != null:
+				store.metrics.edge_fallbacks += 1
+			store.unlock_store()
+		res.valid = true
+		return res
+
+	var fp_hash := _compute_effective_fingerprint_hash(active_ctx)
+	var key := build_cache_key(
+		EntryKind.WEIGHT_GRID,
+		coord,
+		segs,
+		size_m,
+		sub_id,
+		fp_hash
+	)
+	var was_present := store != null and store.has_key(key)
+
+	var grid := get_or_bake_weight_grid(coord, segs, active_ctx, store)
+	if not is_valid_weight_grid(grid):
+		res.status_code = CacheCode.PAYLOAD_CORRUPT
+		return res
+
+	var cols := int(grid.get("cols", segs + 1))
+	var rows := int(grid.get("rows", segs + 1))
+	var clamped_lx := clampf(res.local_xz.x, 0.0, size_m)
+	var clamped_lz := clampf(res.local_xz.y, 0.0, size_m)
+	var safe_span := maxf(size_m, FLOAT_EPSILON)
+	var fx := (clamped_lx / safe_span) * float(cols - 1)
+	var fz := (clamped_lz / safe_span) * float(rows - 1)
+	res.grid_fx = fx
+	res.grid_fz = fz
+
+	res.height_m = _bilinear_from_grid_array(grid.get("heights"), cols, rows, fx, fz, 0.0)
+	res.slope_deg = clampf(_bilinear_from_grid_array(grid.get("slopes_deg"), cols, rows, fx, fz, 0.0), 0.0, 90.0)
+	res.curvature = _bilinear_from_grid_array(grid.get("curvatures"), cols, rows, fx, fz, 0.0)
+
+	var g := maxf(_bilinear_from_grid_array(grid.get("grass"), cols, rows, fx, fz, 1.0), 0.0)
+	var s := maxf(_bilinear_from_grid_array(grid.get("fertile_soil"), cols, rows, fx, fz, 0.0), 0.0)
+	var r := maxf(_bilinear_from_grid_array(grid.get("exposed_stone"), cols, rows, fx, fz, 0.0), 0.0)
+	var sum := g + s + r
+	if sum <= WEIGHT_SUM_EPSILON:
+		res.grass_weight = 1.0
+		res.fertile_soil_weight = 0.0
+		res.exposed_stone_weight = 0.0
+	else:
+		var inv := 1.0 / sum
+		res.grass_weight = g * inv
+		res.fertile_soil_weight = s * inv
+		res.exposed_stone_weight = r * inv
+
+	res.from_cache = was_present
+	res.status_code = CacheCode.HIT if was_present else CacheCode.MISS
+	res.valid = true
+	return res

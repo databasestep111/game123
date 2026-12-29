@@ -1,0 +1,14 @@
+; Engine configuration for the Godot 4 project foundation.
+config_version=5
+
+[application]
+config/name="Fantasy RPG"
+config/description="A modular, data-driven 3D fantasy RPG."
+
+[autoload]
+EventBus="*res://game/core/events/event_bus.gd"
+SaveManager="*res://game/core/save/save_manager.gd"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

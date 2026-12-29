@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CharacterHairProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/hair/character_hair_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+style = "Long glossy chestnut waves with layered face-framing sections and soft movement."
+length = "Mid-back length."
+parting = "Soft centre part with a few naturally displaced strands."
+hairline = "Fine irregular baby hairs and a natural temple shape; no hard helmet edge."
+texture = "Loose S-waves with layered strand clumps, fine flyaways and varied strand thickness."
+base_color = Color(0.20, 0.10, 0.055, 1.0)
+highlight_color = Color(0.39, 0.23, 0.12, 1.0)
+grooming_notes = "Polished high-fashion finish while retaining realistic strand separation, natural volume and a few soft flyaways."
+closeup_detail_notes = "Use a strand-based or carefully groomed hair asset with layered clumps, fine flyaways, realistic roots and controlled anisotropic highlights."

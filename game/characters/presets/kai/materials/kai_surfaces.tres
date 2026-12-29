@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CharacterSurfaceProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/materials/character_surface_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+skin_albedo = Color(0.52, 0.36, 0.27, 1.0)
+skin_roughness = 0.83
+skin_subsurface_strength = 0.2
+eye_color = Color(0.22, 0.13, 0.075, 1.0)
+lip_color = Color(0.40, 0.23, 0.19, 1.0)
+hair_roughness = 0.46
+upper_cloth_roughness = 0.84
+lower_cloth_roughness = 0.88
+skin_detail_notes = "Warm medium skin with a neutral-olive undertone. Include fine pore variation, subtle tonal changes around the cheeks and forehead, natural under-eye colour and restrained roughness breakup. Keep it realistic and not airbrushed."
+eye_material_notes = "Deep warm-brown irises with radial fibres, natural sclera tint, a realistic corneal highlight and anatomically correct eye scale."
+hair_material_notes = "Dark espresso base with subtle warm highlights. Use strand-aware shading and layered groom detail rather than a single smooth cap."

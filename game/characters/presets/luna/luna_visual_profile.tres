@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CharacterVisualProfile" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/character_visual_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/luna_appearance.tres" id="2"]
+[ext_resource type="Resource" path="res://game/characters/presets/luna/outfit/luna_outfit.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+content_id = "character.luna"
+display_name = "Luna"
+pronouns = "she/her"
+adult_age = 24
+appearance = ExtResource("2")
+outfit = ExtResource("3")
+visual_summary = "Adult woman with a polished high-fashion editorial presence, long chestnut waves, hazel-green eyes, warm olive skin, a distinctive natural face, a red crop top and black leggings."
+art_direction = "Photorealistic fashion-editorial character presentation grounded in believable human anatomy. Use detailed skin and hair shading, soft cinematic key light, realistic fabric response and restrained retouching."

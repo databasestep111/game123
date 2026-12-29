@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CharacterOutfit" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/characters/appearance/character_outfit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+upper_body = "Fitted red short-sleeve crop top in opaque premium stretch cotton with a clean neckline and believable seam construction."
+upper_color = Color(0.72, 0.055, 0.075, 1.0)
+lower_body = "Black high-waisted leggings in opaque matte technical stretch fabric with a clean waistband, subtle seam lines and natural folds at the joints."
+lower_color = Color(0.025, 0.026, 0.032, 1.0)
+outer_layer = "None"
+footwear = "Minimal black low-profile trainers with realistic rubber soles and fabric/leather material separation."
+footwear_color = Color(0.035, 0.035, 0.04, 1.0)
+accessories = "Restrained everyday accessories; keep attention on the signature red top and black leggings."
+upper_fabric_roughness = 0.78
+lower_fabric_roughness = 0.88
+footwear_roughness = 0.74
+fabric_and_fit_notes = "The red crop top should read as premium opaque stretch cotton, with edge binding, clean stitching and light fabric tension. The black leggings should remain fully opaque, matte and naturally folded at hips, knees and ankles."

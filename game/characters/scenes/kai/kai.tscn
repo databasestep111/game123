@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/characters/procedural/character_model_builder.gd" id="1"]
+[ext_resource type="Resource" path="res://game/characters/presets/kai/kai_visual_profile.tres" id="2"]
+
+[node name="Kai" type="Node3D"]
+script = ExtResource("1")
+profile = ExtResource("2")
+character_key = "kai"
